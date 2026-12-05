@@ -127,6 +127,8 @@ export function TelemetriaPage() {
   const telB = useLapTelemetry(sessionKey, b, lapsByDriver[b])
 
   const session = sessions?.find(s => s.session_key === sessionKey)
+  // "Ritmo de corrida" só faz sentido em corrida/sprint (não em treino/quali).
+  const isRaceSession = /^(Race|Sprint)$/i.test(session?.session_name ?? '') || session?.session_type === 'Race'
 
   // Build the entries the charts/cards consume.
   const pairEntries = [
@@ -210,10 +212,12 @@ export function TelemetriaPage() {
       {/* Stats + pace */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2">
-          <Panel title="Ritmo de Corrida" icon={<Timer size={12} aria-hidden />} padding="p-4">
+          <Panel title={isRaceSession ? 'Ritmo de Corrida' : 'Tempo por Volta'} icon={<Timer size={12} aria-hidden />} padding="p-4">
             <p className="text-[11px] text-neutral-500 leading-snug -mt-1 mb-3">
-              Cada ponto é o tempo de uma volta na corrida. Quanto mais baixo, mais rápida a volta. Linha constante =
-              ritmo firme; subidas indicam pneu desgastando, tráfego ou safety car. Voltas de box/entrada são omitidas.
+              {isRaceSession
+                ? 'Cada ponto é o tempo de uma volta na corrida. Quanto mais baixo, mais rápida a volta. Linha constante = ritmo firme; subidas indicam pneu desgastando, tráfego ou safety car.'
+                : 'Cada ponto é o tempo de uma volta nesta sessão. Em treino e classificação os pilotos alternam voltas rápidas e voltas lentas de preparação, então os pontos baixos são as tentativas para valer.'}
+              {' '}Voltas de box/entrada são omitidas.
             </p>
             {lapsLoading
               ? <Skeleton height={260} rounded={8} />
@@ -230,8 +234,9 @@ export function TelemetriaPage() {
         </div>
       </div>
 
-      {/* Delta volta-a-volta + degradação (ROADMAP 4.3) */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* Delta volta-a-volta + degradação (ROADMAP 4.3) — só em corrida/sprint:
+          em treino/quali as voltas de preparação distorcem os dois gráficos. */}
+      {isRaceSession && <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <Panel title="Delta Volta a Volta — Pilotos 1 e 2" icon={<Timer size={12} aria-hidden />} padding="p-4">
           <p className="text-[11px] text-neutral-500 leading-snug -mt-1 mb-3">
             Diferença ACUMULADA de tempo entre os dois primeiros selecionados. A linha subindo = o piloto 1 perdendo
@@ -246,7 +251,7 @@ export function TelemetriaPage() {
           </p>
           {lapsLoading ? <Skeleton height={120} rounded={8} /> : <DegradationList drivers={paceEntries} />}
         </Panel>
-      </div>
+      </div>}
 
       {session && (
         <p className="text-[10px] text-neutral-600 text-center pt-2">

@@ -4,10 +4,46 @@
 
 const BASE = 'https://api.openf1.org/v1'
 
-async function get(path, { timeout = 15000 } = {}) {
-  const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(timeout) })
-  if (!res.ok) throw new Error(`OpenF1 ${path} → ${res.status}`)
-  return res.json()
+// O OpenF1 gratuito limita a ~3 req/s (e ~30/min). A página dispara voltas +
+// car_data de vários pilotos de uma vez e estourava em 429 ("sem telemetria"
+// para alguém). Fila com no máx. 2 requisições simultâneas, espaçadas, e nova
+// tentativa no 429 respeitando o Retry-After (ou 1,5 s → 3 s → 6 s).
+const MAX_PARALLEL = 2
+const SPACING_MS = 350
+let active = 0
+let lastStart = 0
+const queue = []
+
+function pump() {
+  if (active >= MAX_PARALLEL || !queue.length) return
+  const wait = Math.max(0, lastStart + SPACING_MS - Date.now())
+  if (wait) { setTimeout(pump, wait); return }
+  const job = queue.shift()
+  active++
+  lastStart = Date.now()
+  job().finally(() => { active--; pump() })
+  pump()
+}
+const enqueue = fn => new Promise((resolve, reject) => {
+  queue.push(() => fn().then(resolve, reject))
+  pump()
+})
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+async function get(path, { timeout = 15000, retries = 3 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await enqueue(() => fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(timeout) }))
+    if (res.ok) return res.json()
+    if (res.status === 429 && attempt < retries) {
+      const ra = Number(res.headers.get('retry-after'))
+      await sleep(ra > 0 && ra <= 30 ? ra * 1000 : 1500 * 2 ** attempt)
+      continue
+    }
+    const err = new Error(`OpenF1 ${path} → ${res.status}`)
+    err.status = res.status
+    throw err
+  }
 }
 
 // All real sessions (Practice/Qualifying/Sprint/Race) for a year, newest first.
