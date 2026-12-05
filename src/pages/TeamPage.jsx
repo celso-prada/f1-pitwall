@@ -13,6 +13,7 @@ import { PageShell } from '../components/ui/PageShell'
 import { Panel } from '../components/ui/Panel'
 import { Stat } from '../components/ui/Stat'
 import { ArrowLeft, Trophy, BookOpen, ExternalLink } from 'lucide-react'
+import { nationalityPt } from '../utils/ptbr'
 
 export function TeamPage() {
   const { constructorId } = useParams()
@@ -105,7 +106,7 @@ export function TeamPage() {
 
         <div className="relative flex items-center justify-between">
           <div>
-            <div className="text-[9px] text-text-mute uppercase tracking-wider mb-2">{constructor.nationality}</div>
+            <div className="text-[9px] text-text-mute uppercase tracking-wider mb-2">{nationalityPt(constructor.nationality)}</div>
             <h1 className="font-display font-bold text-4xl text-text uppercase mb-2">{constructor.name}</h1>
             <a
               href={constructor.url}

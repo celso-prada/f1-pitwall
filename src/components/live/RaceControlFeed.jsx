@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { getFlagColor } from '../../utils/teamColors'
 import { AlertTriangle, Flag, Car, Info } from 'lucide-react'
 import { Skeleton } from '../ui/Skeleton'
+import { categoryPt, flagPt, raceControlPt } from '../../utils/ptbr'
 
 function getCategoryIcon(category) {
   if (!category) return <Info size={12} />
@@ -43,15 +44,15 @@ function FeedItem({ item }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color }}>
-            {item.category}
-            {item.flag && ` · ${item.flag}`}
+            {categoryPt(item.category)}
+            {item.flag && ` · ${flagPt(item.flag)}`}
           </span>
           {item.lap_number && (
             <span className="text-[10px] text-neutral-600">Volta {item.lap_number}</span>
           )}
           <span className="text-[10px] text-neutral-700 ml-auto">{formatTime(item.date)}</span>
         </div>
-        <p className="text-xs text-neutral-400 leading-relaxed truncate">{item.message}</p>
+        <p className="text-xs text-neutral-400 leading-relaxed truncate" title={item.message}>{raceControlPt(item.message)}</p>
       </div>
     </motion.div>
   )

@@ -1,3 +1,4 @@
+import { raceControlPt } from '../../utils/ptbr'
 const FLAG_COLOR = {
   GREEN: '#22c55e', YELLOW: '#eab308', 'DOUBLE YELLOW': '#eab308',
   RED: '#ef4444', BLUE: '#3b82f6', CLEAR: '#22c55e', CHEQUERED: '#e8e8e8',
@@ -21,7 +22,7 @@ export function LiveRaceControl({ messages }) {
           <li key={i} className="flex gap-2 text-xs leading-snug">
             <span className="num text-text-mute shrink-0 tabular-nums">{hhmm(m.utc)}</span>
             <span className="mt-1 shrink-0 w-2 h-2 rounded-full" style={{ background: dot }} aria-hidden />
-            <span className="text-text">{m.message}</span>
+            <span className="text-text" title={m.message}>{raceControlPt(m.message)}</span>
           </li>
         )
       })}

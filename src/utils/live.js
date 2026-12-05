@@ -176,7 +176,7 @@ export function pitWindow(d) {
 }
 
 // Disputas próximas na pista: pares adjacentes (por posição) dentro de um gap de
-// undercut. Marca DRS (≤1s) e quem TEM a ferramenta do undercut — o de trás, se
+// undercut. Marca DRS/modo ultrapassagem (≤1s — DRS até 2025, modo ultrapassagem desde 2026) e quem TEM a ferramenta do undercut — o de trás, se
 // está com pneu de vida igual/maior (mais gasto), ganha mais parando para pneu novo.
 export function analyzeStrategy(drivers, { undercutGap = 2.5, drsGap = 1.0 } = {}) {
   const onTrack = (drivers ?? [])

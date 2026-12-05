@@ -244,7 +244,11 @@ export async function getDriverAllResults(driverId) {
 export async function getDriverCareerStats(driverId) {
   const [wins, poles, seasons] = await Promise.allSettled([
     get(`/drivers/${driverId}/results/1.json?limit=1`),
-    get(`/drivers/${driverId}/grid/1.json?limit=1`),
+    // Largadas da pole. `/grid/1.json` (sem recurso) passou a dar 404 na
+    // Jolpica e as poles sumiam para pilotos atuais (só os históricos tinham,
+    // pelo fallback da Wikipedia). A forma correta filtra os RESULTADOS por
+    // grid 1 — Senna = 65, exatamente o número oficial.
+    get(`/drivers/${driverId}/grid/1/results.json?limit=1`),
     get(`/drivers/${driverId}/seasons.json?limit=100`),
   ])
   const safeInt = r => {

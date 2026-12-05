@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LiveBadge } from '../ui/LiveBadge'
+import { sessionNamePt } from '../../utils/ptbr'
 
 function parseHMS(s) {
   if (!s) return 0
@@ -46,7 +47,7 @@ export function LiveSessionBar({ session }) {
           {session.gp}
         </div>
         <div className="text-xs text-text-mute uppercase tracking-widest mt-0.5">
-          {session.name}{session.location ? ` · ${session.location}` : ''}
+          {sessionNamePt(session.name)}{session.location ? ` · ${session.location}` : ''}
         </div>
       </div>
 

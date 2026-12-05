@@ -21,6 +21,7 @@ import { NewsFeed } from '../components/news/NewsFeed'
 import { LiveBadge } from '../components/ui/LiveBadge'
 import { Panel } from '../components/ui/Panel'
 import { Radio, Cloud, AlertCircle, Activity, ChevronRight, Layers, Newspaper } from 'lucide-react'
+import { sessionNamePt } from '../utils/ptbr'
 
 function DriverQuickInfo({ driver, profileId, onClose, navigate }) {
   if (!driver) return null
@@ -127,7 +128,7 @@ export function HistoricLive() {
         {session && (
           <TrackStatusBanner
             status={trackStatus}
-            sessionName={session.session_name}
+            sessionName={sessionNamePt(session.session_name)}
             gp={`${session.country_name} · ${session.circuit_short_name}`}
             lap={isLive ? lapNo : null}
             isLive={isLive}
@@ -148,7 +149,7 @@ export function HistoricLive() {
               right={isLive
                 ? <LiveBadge />
                 : <span className="text-[9px] text-text-mute uppercase tracking-widest">
-                    {session ? `${session.session_name} · Resultado` : 'Última sessão'}
+                    {session ? `${sessionNamePt(session.session_name)} · Resultado` : 'Última sessão'}
                   </span>}
               padding="p-3"
             >

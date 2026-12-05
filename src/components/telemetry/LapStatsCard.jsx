@@ -41,7 +41,8 @@ export function LapStatsCard({ driver }) {
           <StatRow label="Vel. máxima" value={Math.round(stats.vmax)} unit="km/h" />
           <StatRow label="Acelerador pleno" value={stats.fullThrottlePct} unit="%" />
           <StatRow label="Tempo em frenagem" value={stats.brakingPct} unit="%" />
-          <StatRow label="Uso de DRS" value={stats.drsPct} unit="%" />
+          {/* DRS deixou de existir em 2026 (o campo vem 0): só mostra quando houve uso. */}
+          {stats.drsPct > 0 && <StatRow label="Uso de DRS" value={stats.drsPct} unit="%" />}
           <StatRow label="Marcha média" value={stats.avgGear} unit="" />
         </div>
       ) : (

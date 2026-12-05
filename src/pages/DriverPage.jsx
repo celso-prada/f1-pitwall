@@ -21,6 +21,7 @@ import {
   BarChart, Bar, Cell, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
+import { nationalityPt } from '../utils/ptbr'
 
 function SeasonChart({ history }) {
   if (!history?.length) return null
@@ -473,7 +474,7 @@ export function DriverPage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <Flag code={natCode} size={18} />
-                <span className="text-[10px] text-text-mute uppercase tracking-wider">{driver.nationality}</span>
+                <span className="text-[10px] text-text-mute uppercase tracking-wider">{nationalityPt(driver.nationality)}</span>
                 {driver.dateOfBirth && (
                   <span className="text-[10px] text-text-mute">
                     · {new Date(driver.dateOfBirth).toLocaleDateString('pt-BR', { year: 'numeric', month: 'short', day: 'numeric' })}

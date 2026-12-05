@@ -30,8 +30,9 @@ function Battle({ b }) {
         <TyreBadge compound={b.ahead.tyre} age={b.ahead.age} />
       </div>
       <div className="flex items-center gap-1 shrink-0">
-        {b.drs && <span className="num text-[8px] font-bold px-1 rounded" style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}>DRS</span>}
-        {b.canUndercut && <span className="num text-[8px] font-bold px-1 rounded" style={{ background: 'rgba(225,6,0,0.15)', color: 'var(--color-f1)' }}>UNDERCUT</span>}
+        {/* ≤1s do carro da frente: até 2025 abria o DRS; desde 2026 libera o modo ultrapassagem. */}
+        {b.drs && <span className="num text-[10px] font-bold px-1 rounded" title="A menos de 1 segundo: pode usar o modo ultrapassagem" style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}>ATAQUE</span>}
+        {b.canUndercut && <span className="num text-[10px] font-bold px-1 rounded" style={{ background: 'rgba(225,6,0,0.15)', color: 'var(--color-f1)' }}>UNDERCUT</span>}
       </div>
     </div>
   )

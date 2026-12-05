@@ -13,7 +13,7 @@ describe('canonicalJolpicaPath — aceita tudo que o app usa', () => {
     'current/constructors/red_bull/constructorStandings.json',
     '2026/constructors/mclaren/results.json?limit=100',
     'drivers/senna.json', 'drivers/senna/driverStandings.json?limit=30',
-    'drivers/senna/grid/1.json?limit=1', 'drivers/senna/results/1.json?limit=1',
+    'drivers/senna/grid/1/results.json?limit=1', 'drivers/senna/results/1.json?limit=1',
     'drivers/hamilton/results.json?limit=100&offset=300',
     'drivers/hamilton/seasons.json?limit=100',
     'circuits/yas_marina/results/1.json?limit=100',

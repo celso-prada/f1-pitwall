@@ -11,11 +11,12 @@ import { fastestLap, lapStats } from '../api/telemetry'
 import {
   useSeasonSessions, useSessionDriversList, useDriversLaps, useLapTelemetry,
 } from '../hooks/useTelemetry'
+import { sessionNamePt } from '../utils/ptbr'
 
 const MAX_DRIVERS = 5 // pace chart; telemetry overlay uses the first 2
 
 function sessionLabel(s) {
-  return `${s.meeting_name ?? s.country_name ?? 'GP'} · ${s.session_name ?? s.session_type}`
+  return `${s.meeting_name ?? s.country_name ?? 'GP'} · ${sessionNamePt(s.session_name ?? s.session_type)}`
 }
 
 function driverMeta(d) {

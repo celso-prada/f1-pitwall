@@ -20,6 +20,7 @@ import { Flag } from '../components/ui/Flag'
 import { Radio, Trophy, MapPin, Zap, Newspaper } from 'lucide-react'
 import { useDriverPhotos } from '../hooks/useDriverPhotos'
 import { Skeleton } from '../components/ui/Skeleton'
+import { sessionNamePt } from '../utils/ptbr'
 
 function LiveEventBanner({ live }) {
   const navigate = useNavigate()
@@ -32,7 +33,9 @@ function LiveEventBanner({ live }) {
   if (!isLive && !recent) return null
 
   const label = isLive ? 'Evento ao vivo agora' : 'Último evento ao vivo'
-  const title = isLive ? `${live.data.session.gp} · ${live.data.session.name}` : `${recent.gp} · ${recent.name}`
+  const title = isLive
+    ? `${live.data.session.gp} · ${sessionNamePt(live.data.session.name)}`
+    : `${recent.gp} · ${sessionNamePt(recent.name)}`
 
   return (
     <motion.div
