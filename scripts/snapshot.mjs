@@ -35,26 +35,28 @@ const trimRace = race => ({
   Results: (race.Results ?? []).map(trimResult),
 })
 
-async function main() {
+// Monta o snapshot de UMA temporada ('current' ou um ano). Devolve null se a
+// Jolpica não respondeu o calendário (aí o arquivo existente é mantido).
+async function buildSeason(which) {
   let season, calendar
   try {
-    const cur = await get('/current.json')
+    const cur = await get(`/${which}.json`)
     season = cur.MRData.RaceTable.season
     calendar = cur.MRData.RaceTable.Races ?? []
   } catch (err) {
-    console.warn(`[snapshot] could not reach Jolpica (${err.message}); keeping existing snapshot.`)
-    return
+    console.warn(`[snapshot] could not reach Jolpica for ${which} (${err.message}); keeping existing snapshot.`)
+    return null
   }
 
   const snap = { season, generatedAt: new Date().toISOString(), calendar }
 
   try {
-    const ds = await get('/current/driverStandings.json')
+    const ds = await get(`/${season}/driverStandings.json`)
     snap.driverStandings = ds.MRData.StandingsTable.StandingsLists[0]?.DriverStandings ?? []
   } catch (err) { console.warn(`[snapshot] driverStandings: ${err.message}`) }
 
   try {
-    const cs = await get('/current/constructorStandings.json')
+    const cs = await get(`/${season}/constructorStandings.json`)
     snap.constructorStandings = cs.MRData.StandingsTable.StandingsLists[0]?.ConstructorStandings ?? []
   } catch (err) { console.warn(`[snapshot] constructorStandings: ${err.message}`) }
 
@@ -82,13 +84,34 @@ async function main() {
     } catch (err) { console.warn(`[snapshot] qualifying r${r.round}: ${err.message}`) }
   }
   snap.lastRound = Object.keys(snap.races).map(Number).reduce((a, b) => Math.max(a, b), 0) || null
+  return snap
+}
 
+function write(name, snap) {
   if (!existsSync(OUT_DIR)) mkdirSync(OUT_DIR, { recursive: true })
-  const file = join(OUT_DIR, `season-${season}.json`)
-  // Also keep a stable "latest" alias the client can fetch without knowing the year.
+  const file = join(OUT_DIR, `season-${name}.json`)
   writeFileSync(file, JSON.stringify(snap))
-  writeFileSync(join(OUT_DIR, 'season-latest.json'), JSON.stringify(snap))
-  console.log(`[snapshot] wrote ${file} — ${calendar.length} races, ${Object.keys(snap.races).length} completed, last round ${snap.lastRound}`)
+  return file
+}
+
+async function main() {
+  const snap = await buildSeason('current')
+  if (!snap) return
+  // Arquivo do ano (acervo) + alias estável "latest" que o cliente lê sem saber o ano.
+  const file = write(snap.season, snap)
+  write('latest', snap)
+  console.log(`[snapshot] wrote ${file} — ${snap.calendar.length} races, ${Object.keys(snap.races).length} completed, last round ${snap.lastRound}`)
+
+  // Entressafra: a Jolpica já virou para o ano novo e ainda não houve corrida.
+  // Garante que o ano ANTERIOR fique congelado completo (campeão, pódio final),
+  // pois é ele que a Home mostra até a abertura.
+  if (!snap.lastRound && /^\d{4}$/.test(String(snap.season))) {
+    const prev = String(Number(snap.season) - 1)
+    const prevSnap = await buildSeason(prev)
+    if (prevSnap?.lastRound) {
+      console.log(`[snapshot] pre-season: archived ${write(prev, prevSnap)} — last round ${prevSnap.lastRound}`)
+    }
+  }
 }
 
 main().catch(err => {

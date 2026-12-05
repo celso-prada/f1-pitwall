@@ -126,7 +126,11 @@ export function getNextRace(races, { now = Date.now(), liveRaceFinished = false 
     // trata como encerrada mesmo dentro da janela de 4h.
     if (liveRaceFinished && raceStarted(r, now)) return false
     return true
-  }) ?? (races ?? []).at(-1)
+  }) ?? null
+  // Sem fallback para a última corrida: quando a temporada acaba, devolver a
+  // última fazia a Home/Header mostrarem "Corrida ao vivo — clique para
+  // acompanhar" para sempre (countdown zerado sobre uma corrida já encerrada).
+  // `null` = temporada encerrada; quem chama decide o que exibir (seasonPhase).
 }
 
 // Última corrida JÁ FINALIZADA (maior round concluído). Uma corrida conta como

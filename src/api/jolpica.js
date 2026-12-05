@@ -139,6 +139,18 @@ export async function getLastRaceResults() {
   )
 }
 
+// Última corrida de uma temporada ESPECÍFICA (pódio "última corrida de 2026"
+// exibido na pré-temporada de 2027, quando /current/last ainda não tem nada).
+export async function getSeasonLastRace(season) {
+  return withFallback('seasonLastRace',
+    async () => {
+      const data = await get(`/${season}/last/results.json`)
+      return data.MRData.RaceTable.Races[0] ?? null
+    },
+    () => snapshot.getSeasonLastRace(season),
+  )
+}
+
 export async function getRaceResults(season, round) {
   return withFallback('raceResults',
     async () => {
@@ -247,12 +259,12 @@ export async function getDriverCareerStats(driverId) {
   }
 }
 
-export async function getConstructorRaces(constructorId) {
+export async function getConstructorRaces(constructorId, season = 'current') {
   // O `limit` da Ergast conta LINHAS de resultado (2 por corrida, ordem
   // CRESCENTE de round): limit=10 devolvia só os rounds 1–5 e cortava a
   // corrida mais recente ("Resultados Recentes" sem Mônaco). limit=100 cobre
   // a temporada inteira (24 corridas × 2 pilotos = 48 linhas).
-  const data = await get(`/current/constructors/${constructorId}/results.json?limit=100`)
+  const data = await get(`/${season}/constructors/${constructorId}/results.json?limit=100`)
   return data.MRData.RaceTable.Races ?? []
 }
 

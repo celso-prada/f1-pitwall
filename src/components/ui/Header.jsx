@@ -1,9 +1,8 @@
 import { useNavigate, useLocation } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { getCalendar } from '../../api/jolpica'
 import { useLiveTiming } from '../../hooks/useLiveTiming'
 import { useCountdown } from '../../hooks/useCountdown'
-import { getNextRace, isToday, countdownUnits, raceISO } from '../../utils/format'
+import { isToday, countdownUnits, raceISO } from '../../utils/format'
+import { useSeasonContext } from '../../hooks/useSeason'
 import { useLiveStatusRefresh } from '../../hooks/useStandings'
 import { TickerBar } from '../live/TickerBar'
 import { Radio, BarChart2, Calendar, Home, Headphones, Gauge, Activity, Maximize2, Minimize2 } from 'lucide-react'
@@ -22,19 +21,11 @@ function CountdownUnit({ value, label }) {
 
 function NextRaceCountdown() {
   const navigate = useNavigate()
-  const { data: races } = useQuery({
-    queryKey: ['calendar', 'current'],
-    queryFn: () => getCalendar('current'),
-    staleTime: 3_600_000,
-  })
-
-  // Mesmo sinal de bandeirada da HomePage: assim que o feed confirma o fim da
-  // corrida, avançamos para a próxima e a contagem regressiva reaparece no
-  // header (sem esperar a janela fixa de 4h).
-  const { data: live } = useLiveTiming()
-  const raceFinished = !!live && live.live === false && live.recentEvent?.type === 'Race'
-
-  const nextRace = getNextRace(races ?? [], { liveRaceFinished: raceFinished })
+  // Fonte única da fase da temporada (bandeirada do feed incluída). Com a
+  // temporada encerrada, o alvo passa a ser a abertura do ano seguinte — se o
+  // calendário já foi publicado; senão o contador simplesmente some.
+  const season = useSeasonContext()
+  const nextRace = season.phase === 'season-over' ? season.nextSeasonFirstRace : season.nextRace
   const raceDateTime = nextRace ? raceISO(nextRace.date, nextRace.time) : null
   const countdown = useCountdown(raceDateTime)
 
@@ -50,7 +41,7 @@ function NextRaceCountdown() {
     <button
       onClick={handleClick}
       aria-label={raceDay ? 'Sessão ao vivo — acompanhar' : `Ver circuito — ${nextRace.raceName.replace(' Grand Prix', ' GP')}`}
-      className="hidden sm:flex items-center gap-3 hover:opacity-80 transition-opacity"
+      className="flex items-center gap-3 hover:opacity-80 transition-opacity"
     >
       <div className="hidden md:flex flex-col text-right leading-tight">
         <span className="text-[9px] text-text-mute uppercase tracking-wider">Próxima corrida</span>

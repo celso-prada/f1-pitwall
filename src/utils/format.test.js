@@ -154,12 +154,17 @@ describe('getNextRace', () => {
     const racesNow = [{ date: '2030-06-01', time: '12:00:00Z', raceName: 'Futura' }]
     expect(getNextRace(racesNow, { now, liveRaceFinished: true }).raceName).toBe('Futura')
   })
-  it('cai na última quando todas já passaram', () => {
+  it('devolve null quando todas já passaram (temporada encerrada)', () => {
     const past = [
       { date: '2019-01-01', time: '12:00:00Z', raceName: 'X' },
       { date: '2020-01-01', time: '12:00:00Z', raceName: 'Y' },
     ]
-    expect(getNextRace(past).raceName).toBe('Y')
+    expect(getNextRace(past)).toBe(null)
+  })
+  it('última corrida da temporada com bandeirada confirmada → null', () => {
+    const start = Date.UTC(2030, 0, 1, 12)
+    const last = [{ date: '2030-01-01', time: '12:00:00Z', raceName: 'Final' }]
+    expect(getNextRace(last, { now: start + 3600_000, liveRaceFinished: true })).toBe(null)
   })
 })
 

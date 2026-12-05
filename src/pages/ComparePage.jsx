@@ -4,6 +4,7 @@ import { Swords, ChevronDown } from 'lucide-react'
 import { getDriverStandings, getDriverResults } from '../api/jolpica'
 import { getTeamColor } from '../utils/teamColors'
 import { summarizeSeason, headToHead } from '../utils/h2h'
+import { useSeasonContext } from '../hooks/useSeason'
 import { PageShell } from '../components/ui/PageShell'
 import { Skeleton } from '../components/ui/Skeleton'
 
@@ -71,19 +72,21 @@ function H2HBadge({ label, a, b, colorA, colorB }) {
   )
 }
 
-function useSeason(driverId) {
+function useSeason(driverId, season) {
   return useQuery({
-    queryKey: ['driverResults', driverId, 'current'],
-    queryFn: () => getDriverResults(driverId, 'current'),
+    queryKey: ['driverResults', driverId, season],
+    queryFn: () => getDriverResults(driverId, season),
     enabled: !!driverId,
     staleTime: 300_000,
   })
 }
 
 export function ComparePage() {
+  // Pré-temporada: a atual está zerada → compara a temporada anterior.
+  const { standingsSeason: season } = useSeasonContext()
   const { data: standings } = useQuery({
-    queryKey: ['driverStandings', 'current'],
-    queryFn: () => getDriverStandings('current'),
+    queryKey: ['driverStandings', season],
+    queryFn: () => getDriverStandings(season),
     staleTime: 300_000,
   })
   const list = standings ?? []
@@ -99,8 +102,8 @@ export function ComparePage() {
   const colorA = driverColor(sA)
   const colorB = driverColor(sB)
 
-  const resA = useSeason(a)
-  const resB = useSeason(b)
+  const resA = useSeason(a, season)
+  const resB = useSeason(b, season)
   const loading = resA.isLoading || resB.isLoading
 
   const sumA = summarizeSeason(resA.data)

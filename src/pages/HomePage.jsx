@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { getCalendar } from '../api/jolpica'
+import { getSeasonLastRace } from '../api/jolpica'
 import { useLiveTiming } from '../hooks/useLiveTiming'
 import { useDriverStandings, useLastRace } from '../hooks/useStandings'
-import { getNextRace, isToday, countdownUnits, raceISO } from '../utils/format'
+import { isToday, countdownUnits, raceISO } from '../utils/format'
+import { useSeasonContext } from '../hooks/useSeason'
 import { getTeamColor } from '../utils/teamColors'
 import { HERO_BG } from '../utils/images'
 import { DRIVER_NAT_CODE } from '../utils/flags'
@@ -66,7 +67,63 @@ function LiveEventBanner({ live }) {
   )
 }
 
-function HeroCountdown({ countdown, reachedStart, raceName, raceLocation, circuitId, isRaceDay }) {
+// Temporada encerrada: o hero deixa de ser uma contagem zerada e vira a
+// celebração do campeão + a chamada para a próxima temporada (se a Jolpica já
+// publicou o calendário dela; senão, só o aviso).
+function SeasonFinale({ season, champion, photos, nextSeasonYear, firstRace }) {
+  const navigate = useNavigate()
+  const firstISO = firstRace ? raceISO(firstRace.date, firstRace.time) : null
+  const countdown = useCountdown(firstISO)
+  const units = countdownUnits(countdown)
+  const color = getTeamColor(champion?.Constructors?.[0]?.name)
+  const photo = champion ? photos[champion.Driver.code] : null
+  const natCode = champion ? DRIVER_NAT_CODE[champion.Driver.nationality] : null
+
+  return (
+    <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-6 px-6 py-8 relative z-10 text-center sm:text-left">
+      {photo && (
+        <img src={photo} alt="" aria-hidden className="w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover object-top flex-shrink-0"
+          style={{ border: `3px solid ${color}` }} onError={e => { e.target.style.display = 'none' }} />
+      )}
+      <div className="flex flex-col gap-2 min-w-0">
+        <p className="text-sm uppercase tracking-widest font-bold" style={{ color: 'var(--color-gold)' }}>
+          <Trophy size={14} className="inline -mt-1 mr-1" aria-hidden />Campeão mundial {season}
+        </p>
+        {champion ? (
+          <button onClick={() => navigate(`/driver/${champion.Driver.driverId}`)} className="text-left">
+            <span className="flex items-center gap-2 justify-center sm:justify-start">
+              <Flag code={natCode} size={18} />
+              <span className="text-3xl sm:text-4xl font-display font-bold uppercase text-text">
+                {champion.Driver.givenName} <span style={{ color }}>{champion.Driver.familyName}</span>
+              </span>
+            </span>
+            <span className="block text-base text-text-dim mt-1">
+              {champion.Constructors?.[0]?.name} · <span className="num font-bold text-text">{champion.points}</span> pontos · {champion.wins} vitórias
+            </span>
+          </button>
+        ) : (
+          <span className="text-2xl font-display font-bold uppercase text-text">Temporada {season} encerrada</span>
+        )}
+        <div className="mt-3 text-base text-text-dim">
+          {firstRace ? (
+            <>
+              <span className="block">Temporada {nextSeasonYear} começa em <b className="text-text">{firstRace.raceName.replace(' Grand Prix', '')}</b>, {new Date(firstISO).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</span>
+              {units.length > 0 && (
+                <span className="num text-xl font-bold text-text">
+                  {units.slice(0, 2).map(u => `${u.v} ${u.label.toLowerCase()}`).join(' e ')}
+                </span>
+              )}
+            </>
+          ) : (
+            <span>Calendário {nextSeasonYear ?? 'da próxima temporada'} ainda não publicado. Até lá, reviva o ano em Calendário e Classificação.</span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HeroCountdown({ countdown, reachedStart, raceName, raceLocation, circuitId, isRaceDay, label = 'Próxima corrida' }) {
   const navigate = useNavigate()
   const units = countdownUnits(countdown)
 
@@ -81,7 +138,7 @@ function HeroCountdown({ countdown, reachedStart, raceName, raceLocation, circui
       className="w-full flex flex-col items-center justify-center text-center px-4 py-8 relative z-10 cursor-pointer group"
     >
       <p className={`text-[11px] uppercase tracking-widest mb-1 ${reachedStart ? 'text-red-400 font-bold' : 'text-text-mute'}`}>
-        {reachedStart ? 'Corrida ao vivo' : 'Próxima corrida'}
+        {reachedStart ? 'Corrida ao vivo' : label}
       </p>
       <h2 className="text-2xl font-display font-bold uppercase tracking-wide text-text mb-1 group-hover:text-red-400 transition-colors">{raceName}</h2>
       {raceLocation && (
@@ -127,7 +184,7 @@ function HeroCountdown({ countdown, reachedStart, raceName, raceLocation, circui
   )
 }
 
-function LastRacePodium({ race }) {
+function LastRacePodium({ race, label = 'Última Corrida' }) {
   const navigate = useNavigate()
   if (!race) return null
   const top3 = race.Results?.slice(0, 3) ?? []
@@ -144,7 +201,7 @@ function LastRacePodium({ race }) {
     <Panel
       title="Pódio"
       icon={<Trophy size={13} aria-hidden />}
-      right={<span className="text-[9px] uppercase tracking-wide" style={{ color: 'var(--color-text-mute)' }}>Última Corrida</span>}
+      right={<span className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--color-text-mute)' }}>{label}</span>}
     >
       {/* GP name + date subtitle */}
       <div className="flex items-baseline justify-between mb-1 -mt-1">
@@ -187,7 +244,7 @@ function LastRacePodium({ race }) {
   )
 }
 
-function LeaderCard({ standing, photos }) {
+function LeaderCard({ standing, photos, label = 'Líder do Campeonato' }) {
   const navigate = useNavigate()
   if (!standing) return null
   const color = getTeamColor(standing.Constructors?.[0]?.name)
@@ -218,7 +275,7 @@ function LeaderCard({ standing, photos }) {
       )}
 
       <div className="relative z-10 flex flex-col gap-1 px-5 py-4">
-        <div className="text-[9px] text-text-mute uppercase tracking-wider">Líder do Campeonato</div>
+        <div className="text-[11px] text-text-mute uppercase tracking-wider">{label}</div>
         <div className="flex items-center gap-2 mt-0.5">
           <Flag code={natCode} size={14} />
           <div className="font-display font-bold text-lg text-text uppercase leading-tight">
@@ -237,28 +294,38 @@ function LeaderCard({ standing, photos }) {
 }
 
 export function HomePage() {
-  const { data: races } = useQuery({ queryKey: ['calendar', 'current'], queryFn: () => getCalendar('current'), staleTime: 3_600_000 })
-  const { data: lastRace, isLoading: lastRaceLoading } = useLastRace()
-  const { data: standings, isLoading: standingsLoading } = useDriverStandings('current')
+  const season = useSeasonContext()
+  const { phase, nextRace, standingsSeason, displayYear } = season
+  const inSeason = phase === 'in-season' || phase === 'unknown'
+  const { data: currentLastRace, isLoading: lastRaceLoading } = useLastRace()
+  // Pré-temporada: /current/last ainda não tem corrida → pódio final do ano anterior.
+  const { data: prevLastRace } = useQuery({
+    queryKey: ['seasonLastRace', standingsSeason],
+    queryFn: () => getSeasonLastRace(standingsSeason),
+    enabled: standingsSeason !== 'current',
+    staleTime: 86_400_000,
+  })
+  const lastRace = standingsSeason !== 'current' ? prevLastRace : currentLastRace
+  const { data: standings, isLoading: standingsLoading } = useDriverStandings(standingsSeason)
   const { data: live } = useLiveTiming()
 
   const photos = useDriverPhotos()
-  // Bandeirada: o feed oficial deixou de transmitir e reporta a CORRIDA como
-  // evento recente (type 'Race'). Esse é o gatilho para a home parar de mostrar
-  // "Corrida ao vivo" e já apontar para a próxima corrida + countdown, sem
-  // esperar a janela fixa de 4h. Durante a corrida ao vivo, live.live é true e
-  // não há recentEvent, então o estado "ao vivo" se mantém normalmente.
-  const raceFinished = !!live && live.live === false && live.recentEvent?.type === 'Race'
-  const nextRace = getNextRace(races ?? [], { liveRaceFinished: raceFinished })
   const raceDateTime = nextRace ? raceISO(nextRace.date, nextRace.time) : null
   const raceDay = nextRace ? isToday(nextRace.date) : false
   const leader = standings?.[0]
   const heroBg = HERO_BG
+  const yearTag = inSeason ? '' : ` ${displayYear ?? ''}`.trimEnd()
 
   // Countdown elevado para cá para que o card inteiro do hero saiba quando a
   // corrida começou (pulso ao vivo + chamada). reachedStart = chegou a largada.
   const countdown = useCountdown(raceDateTime)
   const reachedStart = !!raceDateTime && !countdown
+
+  // Calendário do painel: com a temporada encerrada, mostra o do ano seguinte
+  // (se já publicado); senão o atual.
+  const calendarSeason = phase === 'season-over' && season.nextSeasonRaces.length
+    ? season.nextSeasonYear
+    : 'current'
 
   return (
     <PageShell>
@@ -281,7 +348,15 @@ export function HomePage() {
           <div className="absolute top-0 left-0 right-0 h-px"
             style={{ background: 'linear-gradient(90deg, transparent, var(--color-f1), transparent)' }} />
 
-          {nextRace ? (
+          {phase === 'season-over' ? (
+            <SeasonFinale
+              season={season.season}
+              champion={leader}
+              photos={photos}
+              nextSeasonYear={season.nextSeasonYear}
+              firstRace={season.nextSeasonFirstRace}
+            />
+          ) : nextRace ? (
             <HeroCountdown
               countdown={countdown}
               reachedStart={reachedStart}
@@ -289,9 +364,10 @@ export function HomePage() {
               raceLocation={`${nextRace.Circuit?.Location?.locality}, ${nextRace.Circuit?.Location?.country}`}
               circuitId={nextRace.Circuit?.circuitId}
               isRaceDay={raceDay}
+              label={phase === 'pre-season' ? `Abertura da temporada ${season.season}` : 'Próxima corrida'}
             />
           ) : (
-            <div className="py-10 text-center text-text-mute">Temporada encerrada</div>
+            <div className="py-10 text-center text-text-mute">Carregando calendário…</div>
           )}
         </motion.div>
 
@@ -300,13 +376,13 @@ export function HomePage() {
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             {standingsLoading
               ? <Skeleton height={88} rounded={12} />
-              : <LeaderCard standing={leader} photos={photos} />
+              : <LeaderCard standing={leader} photos={photos} label={season.leaderLabel} />
             }
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex-1">
             {lastRaceLoading
               ? <Skeleton height={180} rounded={12} />
-              : <LastRacePodium race={lastRace} />
+              : <LastRacePodium race={lastRace} label={inSeason ? 'Última Corrida' : `Última corrida de ${displayYear}`} />
             }
           </motion.div>
         </div>
@@ -314,14 +390,20 @@ export function HomePage() {
 
       {/* Bottom data row: standings + calendar + news */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Panel title="Pilotos" icon={<Zap size={13} aria-hidden />}>
-          <DriverStandings season="current" />
+        <Panel title={`Pilotos${yearTag}`} icon={<Zap size={13} aria-hidden />}>
+          <DriverStandings season={standingsSeason} />
         </Panel>
-        <Panel title="Construtores" icon={<Trophy size={13} aria-hidden />}>
-          <ConstructorStandings season="current" />
+        <Panel title={`Construtores${yearTag}`} icon={<Trophy size={13} aria-hidden />}>
+          <ConstructorStandings season={standingsSeason} />
         </Panel>
-        <Panel title="Calendário" icon={<MapPin size={13} aria-hidden />}>
-          <RaceCalendar season="current" compact />
+        <Panel title={calendarSeason === 'current' ? 'Calendário' : `Calendário ${calendarSeason}`} icon={<MapPin size={13} aria-hidden />}>
+          {phase === 'season-over' && calendarSeason === 'current' ? (
+            <p className="text-sm text-text-dim py-4">
+              Temporada {season.season} encerrada. O calendário {season.nextSeasonYear} aparece aqui assim que for publicado.
+            </p>
+          ) : (
+            <RaceCalendar season={calendarSeason} compact />
+          )}
         </Panel>
         <Panel title="Notícias" icon={<Newspaper size={13} aria-hidden />}>
           <NewsFeed limit={5} />

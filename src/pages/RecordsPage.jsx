@@ -4,6 +4,7 @@ import { Trophy, TrendingUp, Crown, Flag, Users } from 'lucide-react'
 import { getDriverStandings, getDriverResults } from '../api/jolpica'
 import { getTeamColor } from '../utils/teamColors'
 import { buildProgression, seasonHighlights } from '../utils/season'
+import { useSeasonContext } from '../hooks/useSeason'
 import { PageShell } from '../components/ui/PageShell'
 import { Skeleton } from '../components/ui/Skeleton'
 import { Panel } from '../components/ui/Panel'
@@ -58,9 +59,11 @@ function ProgressionChart({ data, drivers }) {
 }
 
 export function RecordsPage() {
+  // Pré-temporada: a atual está zerada → recordes da temporada anterior.
+  const { standingsSeason: season } = useSeasonContext()
   const { data: standings } = useQuery({
-    queryKey: ['driverStandings', 'current'],
-    queryFn: () => getDriverStandings('current'),
+    queryKey: ['driverStandings', season],
+    queryFn: () => getDriverStandings(season),
     staleTime: 300_000,
   })
   const list = standings ?? []
@@ -69,8 +72,8 @@ export function RecordsPage() {
   // Resultados dos top-N em paralelo (cada um com fallback Jolpica→f1api).
   const results = useQueries({
     queries: top.map(s => ({
-      queryKey: ['driverResults', s.Driver.driverId, 'current'],
-      queryFn: () => getDriverResults(s.Driver.driverId, 'current'),
+      queryKey: ['driverResults', s.Driver.driverId, season],
+      queryFn: () => getDriverResults(s.Driver.driverId, season),
       staleTime: 300_000,
     })),
   })

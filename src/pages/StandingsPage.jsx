@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { useDriverStandings } from '../hooks/useStandings'
+import { useSeasonContext } from '../hooks/useSeason'
 import { DriverStandings } from '../components/standings/DriverStandings'
 import { ConstructorStandings } from '../components/standings/ConstructorStandings'
 import { PageShell } from '../components/ui/PageShell'
@@ -11,14 +11,15 @@ export function StandingsPage() {
   const [tab, setTab] = useState('drivers')
   const navigate = useNavigate()
 
-  const { data: standings } = useDriverStandings('current')
-
-  const season = standings?.[0]?.Driver ? standings[0].season ?? 'atual' : 'atual'
+  // Pré-temporada: a atual está zerada → mostra o campeonato anterior, com o ano.
+  const { standingsSeason, displayYear, phase } = useSeasonContext()
+  const season = displayYear ?? 'atual'
+  const closed = phase === 'season-over' || phase === 'pre-season'
 
   return (
     <PageShell
       title="Classificação"
-      subtitle={`Temporada ${season}`}
+      subtitle={closed ? `Temporada ${season} · encerrada` : `Temporada ${season}`}
       actions={
         <div className="flex items-center gap-2">
           <button
@@ -72,18 +73,18 @@ export function StandingsPage() {
           {tab === 'drivers' ? (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <div className="card p-4">
-                <DriverStandings season="current" />
+                <DriverStandings season={standingsSeason} />
               </div>
               {/* Right panel: top 3 info or placeholder for future content */}
               <div className="hidden xl:flex flex-col gap-4">
                 <div className="card p-4">
-                  <ConstructorStandings season="current" />
+                  <ConstructorStandings season={standingsSeason} />
                 </div>
               </div>
             </div>
           ) : (
             <div className="card p-4 max-w-2xl">
-              <ConstructorStandings season="current" />
+              <ConstructorStandings season={standingsSeason} />
             </div>
           )}
         </div>

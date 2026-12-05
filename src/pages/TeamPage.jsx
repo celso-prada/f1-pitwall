@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { getConstructorRaces } from '../api/jolpica'
 import { useConstructorStandings } from '../hooks/useStandings'
+import { useSeasonContext } from '../hooks/useSeason'
 import { getWikipediaDriverData } from '../api/wikipedia'
 import { getTeamColor } from '../utils/teamColors'
 import { getCarImage, CARBON_BG } from '../utils/images'
@@ -20,10 +21,12 @@ export function TeamPage() {
   // Hook compartilhado (e não uma query crua): garante refetchOnMount:'always'
   // e o bridge pós-corrida — sem ele, esta página mostrava a pontuação da
   // equipe sem a última corrida enquanto a aba Construtores já estava certa.
-  const { data: allStandings, isLoading } = useConstructorStandings('current')
+  // Pré-temporada: a atual está zerada → mostra a temporada anterior.
+  const { standingsSeason: season } = useSeasonContext()
+  const { data: allStandings, isLoading } = useConstructorStandings(season)
   const { data: races } = useQuery({
-    queryKey: ['constructorRaces', constructorId],
-    queryFn: () => getConstructorRaces(constructorId),
+    queryKey: ['constructorRaces', constructorId, season],
+    queryFn: () => getConstructorRaces(constructorId, season),
     enabled: !!constructorId,
   })
 
