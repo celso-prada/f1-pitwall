@@ -19,10 +19,18 @@ async function get(path) {
   // Bounded request — api.jolpi.ca can hang indefinitely when overloaded/down,
   // which previously left the UI stuck on skeletons forever.
   if (USE_PROXY) {
+    let res
     try {
-      const res = await fetch(proxyUrl(path), { signal: AbortSignal.timeout(TIMEOUT) })
+      res = await fetch(proxyUrl(path), { signal: AbortSignal.timeout(TIMEOUT) })
       if (res.ok) return await res.json()
     } catch { /* borda indisponível → tenta direto */ }
+    // 400/404 é resposta definitiva (caminho inválido ou inexistente na
+    // Jolpica): repetir direto só gera outra falha (e bloqueio de CORS).
+    if (res && (res.status === 400 || res.status === 404)) {
+      const err = new Error(`Jolpica ${path} → ${res.status}`)
+      err.status = res.status
+      throw err
+    }
   }
   const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(TIMEOUT) })
   if (!res.ok) throw new Error(`Jolpica ${path} → ${res.status}`)
@@ -282,9 +290,37 @@ export async function getQualifyingResults(season, round) {
   )
 }
 
+// Classificação final do piloto em cada temporada que disputou.
+// A Jolpica deixou de aceitar /drivers/{id}/driverStandings sem ano (400
+// "Missing season_year") — a tabela/gráfico de temporadas e a contagem de
+// títulos ficavam vazios. Agora: lista de temporadas → 1 requisição por ano,
+// no máx. 4 em paralelo (limite de taxa da Jolpica). Cada uma é cacheada na
+// borda e pelo React Query persistido, então só a 1ª visita paga o custo.
 export async function getDriverSeasonHistory(driverId) {
-  const seasonsData = await get(`/drivers/${driverId}/driverStandings.json?limit=30`)
-  return seasonsData.MRData.StandingsTable.StandingsLists ?? []
+  const s = await get(`/drivers/${driverId}/seasons.json?limit=100`)
+  const years = (s.MRData.SeasonTable.Seasons ?? []).map(x => x.season)
+  const out = new Array(years.length).fill(undefined)
+  let next = 0
+  const worker = async () => {
+    while (next < years.length) {
+      const i = next++
+      for (let attempt = 0; attempt < 4 && out[i] === undefined; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 800 * 2 ** (attempt - 1)))
+        try {
+          const d = await get(`/${years[i]}/drivers/${driverId}/driverStandings.json`)
+          out[i] = d.MRData.StandingsTable.StandingsLists?.[0] ?? null
+        } catch (err) {
+          if (err?.status === 400 || err?.status === 404) out[i] = null // ano sem classificação
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, years.length) }, worker))
+  // Histórico PARCIAL é pior que nenhum: contaria títulos a menos (ex.: "2×
+  // campeão" para Hamilton). Falha → React Query tenta de novo e a página
+  // usa a Wikipedia enquanto isso.
+  if (out.some(v => v === undefined)) throw new Error(`histórico incompleto de ${driverId}`)
+  return out.filter(Boolean)
 }
 
 export async function getLapTimes(season, round) {

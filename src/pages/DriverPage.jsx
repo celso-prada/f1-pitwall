@@ -393,13 +393,14 @@ export function DriverPage() {
   const displayWins  = careerWins  ?? wikiStats?.wins  ?? null
   const displayPoles = careerPoles ?? wikiStats?.poles ?? null
 
-  // Championship count and years: API history first, Wikipedia infobox as fallback
-  const displayChampCount = champCount > 0
-    ? champCount
-    : (wikiStats?.championships ?? 0)
-  const displayChampYears = championships.length > 0
+  // Títulos: o maior entre o histórico da API e a Wikipedia (ver abaixo).
+  const displayChampCount = Math.max(champCount, wikiStats?.championships ?? 0)
+  // A fonte com MAIS títulos vence: a API pode vir incompleta (ano faltando
+  // no histórico) e a Wikipedia pode estar atrasada após uma decisão.
+  const wikiChampYears = wikiStats?.championshipYears ?? []
+  const displayChampYears = championships.length >= wikiChampYears.length
     ? championships
-    : (wikiStats?.championshipYears ?? [])
+    : wikiChampYears
 
   const pageLoading = standLoading || (!currentStanding && (histLoading || infoLoading))
 
