@@ -1,23 +1,17 @@
-// Claude API client for the AI Chat panel
-// Uses Anthropic's API via direct fetch (browser-side, requires API key)
+// Cliente da camada de IA (PITWALL AI — chat + resumo de sessão).
+//
+// Segurança (auditoria 2026-12): a versão anterior chamava a API da Anthropic
+// DIRETO do navegador, com a chave vinda de VITE_CLAUDE_API_KEY (que o Vite
+// embute no JS público) ou digitada e guardada no localStorage. As duas formas
+// expõem a chave. Agora o navegador só fala com o NOSSO servidor (`/api/ai`),
+// que guardará a chave em variável de ambiente sem prefixo VITE_, com modelo,
+// limites e rate limit fixos lá. Enquanto esse endpoint não existir (a IA está
+// oculta: AI_ENABLED=false), as chamadas falham com AI_UNAVAILABLE.
 import { computeSessionBests } from './livetiming'
 import { extractPenalties } from '../utils/live'
 
-const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages'
-
-function getApiKey() {
-  return import.meta.env.VITE_CLAUDE_API_KEY || localStorage.getItem('f1_claude_key') || null
-}
-
-export function setApiKey(key) {
-  localStorage.setItem('f1_claude_key', key)
-}
-
-export function hasApiKey() {
-  return !!getApiKey()
-}
-
-const SYSTEM_PROMPT = `Você é o PITWALL AI, assistente especializado em Fórmula 1. Responda sempre em português brasileiro de forma concisa e direta, como um engenheiro de pista/analista experiente.
+const AI_ENDPOINT = '/api/ai'
+export const SYSTEM_PROMPT = `Você é o PITWALL AI, assistente especializado em Fórmula 1. Responda sempre em português brasileiro de forma concisa e direta, como um engenheiro de pista/analista experiente.
 
 Você recebe no contexto os dados MAIS RECENTES — standings, próxima corrida e, quando há sessão AO VIVO, a cronometragem completa: posições, gaps, pneus e idade, última/melhor volta, melhores setores por piloto, donos de cada setor, clima, bandeiras e punições. Use SEMPRE esses dados ao vivo para perguntas como "quem é mais rápido no setor 2?", "quem está na janela de undercut?", "quem tem pneu mais novo?" — raciocine sobre os números fornecidos.
 
@@ -26,41 +20,26 @@ Para dados históricos fora do contexto (recordes de carreira, estatísticas ant
 Seja factual, entusiasmado e técnico. Respostas curtas (2-4 linhas) salvo se pedirem detalhe.`
 
 export async function askClaude(messages, context = {}) {
-  const apiKey = getApiKey()
-  if (!apiKey) throw new Error('NO_API_KEY')
-
   const contextText = buildContext(context)
-
-  // system como blocos: o prompt estático ganha cache_control (prompt caching),
-  // então em conversas de vários turnos só o contexto dinâmico é reprocessado.
-  const system = [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }]
-  if (contextText) system.push({ type: 'text', text: `## Dados atuais:\n${contextText}` })
-
-  const res = await fetch(ANTHROPIC_API, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 512,
-      system,
-      messages,
-    }),
-  })
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message ?? `HTTP ${res.status}`)
+  let res
+  try {
+    res = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      // O servidor monta o system prompt (SYSTEM_PROMPT fica aqui só como
+      // referência do texto acordado) e aplica limites; o cliente manda apenas
+      // a conversa e o contexto dos dados públicos.
+      body: JSON.stringify({ messages: messages.slice(-6), context: contextText }),
+      signal: AbortSignal.timeout(30000),
+    })
+  } catch {
+    throw new Error('AI_UNAVAILABLE')
   }
-
+  if (res.status === 404) throw new Error('AI_UNAVAILABLE')
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = await res.json()
-  return data.content[0]?.text ?? ''
+  return data.text ?? ''
 }
-
 // Resumo automático da sessão (ROADMAP 3.3). Reaproveita askClaude + o contexto
 // ao vivo: pede um boletim curto de pit wall a partir dos dados reais.
 export async function summarizeSession(live) {

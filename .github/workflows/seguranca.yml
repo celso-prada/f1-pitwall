@@ -1,0 +1,66 @@
+# Vigilância contínua, custo zero (Actions é gratuito em repositório público).
+#
+# - Em todo push/PR: lint, testes, auditoria de dependências, varredura de
+#   segredos e build.
+# - Toda segunda de manhã: o mesmo + checagem dos cabeçalhos de segurança da
+#   produção (falha se algum sumir — ex.: um vercel.json alterado sem querer).
+name: Segurança e qualidade
+
+on:
+  push:
+    branches: [main, fase-0]
+  pull_request:
+  schedule:
+    - cron: '0 11 * * 1' # segunda 08h BRT
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # histórico completo para a varredura de segredos
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Testes
+        run: npm test
+      - name: Dependências de produção sem vulnerabilidade alta
+        run: npm audit --omit=dev --audit-level=high
+      - name: Varredura de segredos (histórico inteiro)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        run: npm run build
+      - name: Nenhuma chave de API no bundle
+        run: |
+          if grep -rEl "sk-ant-|x-api-key|anthropic-dangerous" dist/; then
+            echo "::error::Possível segredo/acesso direto à API no bundle público"; exit 1
+          fi
+
+  cabecalhos-producao:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cabeçalhos de segurança em produção
+        env:
+          SITE: https://f1-pitwall-zeta.vercel.app/
+        run: |
+          h=$(curl -sSI "$SITE" | tr 'A-Z' 'a-z')
+          echo "$h"
+          for k in content-security-policy x-content-type-options x-frame-options referrer-policy strict-transport-security; do
+            echo "$h" | grep -q "^$k:" || { echo "::error::Cabeçalho ausente: $k"; exit 1; }
+          done
+      - name: Cron protegido (/api/refresh deve exigir segredo)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://f1-pitwall-zeta.vercel.app/api/refresh)
+          [ "$code" = "401" ] || { echo "::error::/api/refresh respondeu $code sem segredo"; exit 1; }

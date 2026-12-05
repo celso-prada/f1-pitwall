@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Sparkles, Loader, RefreshCw } from 'lucide-react'
-import { summarizeSession, hasApiKey } from '../../api/claude'
+import { summarizeSession } from '../../api/claude'
 
 // Resumo automático da sessão (ROADMAP 3.3). Gera um boletim de pit wall em
 // PT-BR a partir do snapshot ao vivo real (mesmo contexto do PITWALL AI). Sob
@@ -17,9 +17,7 @@ export function SessionSummary({ live }) {
     try {
       setText(await summarizeSession(live))
     } catch (e) {
-      setError(e.message === 'NO_API_KEY'
-        ? 'Configure a chave da API no PITWALL AI (botão flutuante) para gerar o resumo.'
-        : e.message)
+      setError(e.message === 'AI_UNAVAILABLE' ? 'Resumo por IA indisponível no momento.' : e.message)
     } finally {
       setLoading(false)
     }
@@ -33,7 +31,7 @@ export function SessionSummary({ live }) {
         style={{ background: 'rgba(225,6,0,0.1)', color: 'var(--color-f1)', border: '1px solid rgba(225,6,0,0.25)' }}
       >
         <Sparkles size={13} aria-hidden />
-        Gerar resumo da sessão{!hasApiKey() ? ' (requer chave)' : ''}
+        Gerar resumo da sessão
       </button>
     )
   }

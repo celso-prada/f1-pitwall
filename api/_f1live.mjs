@@ -90,16 +90,16 @@ function recentFromSnapshot(snapshot) {
 // Há sessão transmitindo agora? StreamingStatus.json é minúsculo e público.
 export async function getStreamingStatus() {
   try {
-    const r = await fetch(STATUS_URL, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) })
+    const r = await fetch(STATUS_URL, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(4000) })
     const txt = (await r.text()).replace(/^﻿/, '') // tira BOM
     return JSON.parse(txt)?.Status || 'Offline'
   } catch { return 'Offline' }
 }
 
 // Abre o feed, captura o snapshot inicial e fecha. Resolve em ~1-2s.
-export async function fetchLiveSnapshot({ timeoutMs = 8000 } = {}) {
+export async function fetchLiveSnapshot({ timeoutMs = 8000, negotiateMs = 6000 } = {}) {
   const neg = await fetch(`${HUB}/negotiate?negotiateVersion=1`, {
-    method: 'POST', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000),
+    method: 'POST', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(negotiateMs),
   })
   if (!neg.ok) throw new Error(`negotiate ${neg.status}`)
   const setCookie = neg.headers.get('set-cookie') || ''
@@ -139,6 +139,7 @@ export async function fetchLiveSnapshot({ timeoutMs = 8000 } = {}) {
 
 // Resposta unificada usada pelos dois handlers (serverless + vite dev).
 export async function buildLiveResponse() {
+  const started = Date.now()
   const status = await getStreamingStatus()
   if (status !== 'Available') {
     const recentEvent = await getRecentEvent()
@@ -147,10 +148,20 @@ export async function buildLiveResponse() {
   // Há sessão ao vivo. A captura pode falhar num cold start (negotiate/WS lento)
   // — tentamos 2x antes de desistir, para não reportar "não-live" à toa e fazer
   // o cliente piscar o modo histórico.
-  let lastErr
+  // Orçamento total ~12s (a função tem maxDuration 15s no vercel.json): antes,
+  // o pior caso (status 6s + 2 × [negotiate 6s + WS 8s]) passava de 30s e a
+  // Vercel matava a função com 504 justamente em cold start durante o ao vivo.
+  // A 2ª tentativa só acontece se ainda sobrar tempo útil.
+  const deadline = started + 12_000
+  let lastErr = new Error('sem tempo para capturar o feed')
   for (let attempt = 0; attempt < 2; attempt++) {
+    const remaining = deadline - Date.now()
+    if (remaining < 4_000) break
     try {
-      const snapshot = await fetchLiveSnapshot()
+      const snapshot = await fetchLiveSnapshot({
+        negotiateMs: Math.min(5_000, remaining - 1_000),
+        timeoutMs: Math.min(8_000, remaining - 500),
+      })
       // "Available" mas a sessão já terminou (status grudado): trata como
       // não-live e devolve o evento recente montado do próprio snapshot, para
       // o banner virar "Último evento ao vivo" em vez de "ao vivo agora".

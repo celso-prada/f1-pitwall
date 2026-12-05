@@ -8,7 +8,7 @@
 //   navegação (SPA)  → network-first, cai no index.html do cache offline
 //   assets same-origin (JS/CSS/PNG/SVG hashados) → cache-first (imutáveis)
 //   cross-origin     → ignora (deixa o browser/queries cuidarem)
-const VERSION = 'pitwall-v3'
+const VERSION = 'pitwall-v4'
 const SHELL = `${VERSION}-shell`
 const ASSETS = `${VERSION}-assets`
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png']
@@ -93,12 +93,18 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Demais assets (JS/CSS hashados) são imutáveis → cache-first.
+  // Demais assets: só /assets/* (JS/CSS com hash no nome) são imutáveis →
+  // cache-first. E só guardamos se a resposta for DE FATO JS/CSS: com o rewrite
+  // da SPA, um chunk antigo que não existe mais voltava como index.html (200) e
+  // ficava cacheado no lugar do .js, quebrando o app até o próximo VERSION.
+  if (!url.pathname.startsWith('/assets/')) return
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached
       return fetch(request).then((resp) => {
-        if (resp.ok && (resp.type === 'basic' || resp.type === 'default')) {
+        const ct = resp.headers.get('content-type') || ''
+        const isCode = ct.includes('javascript') || ct.includes('text/css')
+        if (resp.ok && isCode && (resp.type === 'basic' || resp.type === 'default')) {
           const copy = resp.clone()
           caches.open(ASSETS).then((c) => c.put(request, copy))
         }

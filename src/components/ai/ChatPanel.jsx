@@ -5,8 +5,8 @@ import { getCalendar } from '../../api/jolpica'
 import { useDriverStandings } from '../../hooks/useStandings'
 import { getNextRace } from '../../utils/format'
 import { useLiveTiming } from '../../hooks/useLiveTiming'
-import { askClaude, hasApiKey, setApiKey } from '../../api/claude'
-import { Bot, X, Send, Key, Loader } from 'lucide-react'
+import { askClaude } from '../../api/claude'
+import { Bot, X, Send, Loader } from 'lucide-react'
 
 function Message({ msg }) {
   const isUser = msg.role === 'user'
@@ -35,39 +35,6 @@ function Message({ msg }) {
   )
 }
 
-function ApiKeyInput({ onSave }) {
-  const [key, setKey] = useState('')
-  return (
-    <div className="p-4 space-y-3">
-      <div className="flex items-center gap-2 text-text-mute text-xs">
-        <Key size={12} aria-hidden />
-        Configure sua Anthropic API Key para usar o PITWALL AI
-      </div>
-      <input
-        type="password"
-        value={key}
-        onChange={e => setKey(e.target.value)}
-        placeholder="sk-ant-..."
-        aria-label="Anthropic API Key"
-        className="w-full px-3 py-2 rounded-lg text-sm text-text outline-none"
-        style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border-strong)' }}
-        onKeyDown={e => e.key === 'Enter' && key && onSave(key)}
-      />
-      <button
-        onClick={() => key && onSave(key)}
-        disabled={!key}
-        className="w-full py-2 rounded-lg text-sm font-semibold transition-all disabled:opacity-40"
-        style={{ background: 'var(--color-f1)', color: 'white' }}
-      >
-        Salvar e usar
-      </button>
-      <p className="text-[10px] text-text-mute text-center">
-        A chave fica salva só no seu navegador (localStorage)
-      </p>
-    </div>
-  )
-}
-
 const SUGGESTIONS = [
   'Quem lidera o campeonato?',
   'Qual a próxima corrida?',
@@ -89,7 +56,6 @@ export function ChatPanel() {
   const [input, setInput]       = useState('')
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState(null)
-  const [needsKey, setNeedsKey] = useState(!hasApiKey())
   const bottomRef = useRef(null)
 
   const { data: standings } = useDriverStandings('current', { enabled: open })
@@ -130,8 +96,7 @@ export function ChatPanel() {
       const reply = await askClaude(newMessages.map(m => ({ role: m.role, content: m.content })), context)
       setMessages(prev => [...prev, { role: 'assistant', content: reply }])
     } catch (e) {
-      if (e.message === 'NO_API_KEY') setNeedsKey(true)
-      else setError(e.message)
+      setError(e.message === 'AI_UNAVAILABLE' ? 'PITWALL AI indisponível no momento.' : e.message)
     } finally {
       setLoading(false)
     }
@@ -178,9 +143,7 @@ export function ChatPanel() {
               </div>
             </div>
 
-            {needsKey ? (
-              <ApiKeyInput onSave={k => { setApiKey(k); setNeedsKey(false) }} />
-            ) : (
+            {(
               <>
                 {/* Messages */}
                 <div className="h-72 overflow-y-auto p-3 space-y-3" aria-live="polite" aria-label="Mensagens">

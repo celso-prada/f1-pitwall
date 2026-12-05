@@ -4,13 +4,16 @@
 // CDN cache header, the first request per path warms Vercel's edge and every
 // subsequent request worldwide is served from the edge in ~tens of ms.
 // stale-while-revalidate keeps it fresh without ever blocking on the slow
-// origin once warmed. Historical data effectively never changes, so this is
-// safe and a big perceived-latency win.
-export default async function handler(req, res) {
-  const path = String(req.query.path || '')
+// origin once warmed.
+//
+// Segurança (2026-12): só a forma canônica dos caminhos usados pelo app
+// (api/_guard.mjs) e nenhum parâmetro extra — sem furar o cache de borda.
+import { canonicalF1apiPath, hasUnexpectedQuery } from './_guard.mjs'
 
-  // Allow only f1api path characters; block traversal.
-  if (!path || path.includes('..') || !/^[\w\-/.?=&]+$/.test(path)) {
+export default async function handler(req, res) {
+  const path = canonicalF1apiPath(String(req.query.path ?? ''))
+  if (!path || hasUnexpectedQuery(req.query, ['path'])) {
+    res.setHeader('Cache-Control', 'no-store')
     res.status(400).json({ error: 'invalid path' })
     return
   }
@@ -22,10 +25,13 @@ export default async function handler(req, res) {
     })
     const body = await upstream.text()
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
-    // Edge-cache 10 min; serve stale up to a day while revalidating.
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400')
+    // Edge-cache 10 min; serve stale up to a day while revalidating. Erros não.
+    res.setHeader('Cache-Control', upstream.ok
+      ? 'public, s-maxage=600, stale-while-revalidate=86400'
+      : 'no-store')
     res.status(upstream.status).send(body)
-  } catch (err) {
-    res.status(502).json({ error: 'upstream_failed', message: String(err) })
+  } catch {
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(502).json({ error: 'upstream_failed' })
   }
 }
