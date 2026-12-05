@@ -289,7 +289,7 @@ function LeaderCard({ standing, photos, label = 'Líder do Campeonato' }) {
         <div className="flex items-baseline gap-2 mt-1">
           <span className="num text-2xl font-bold text-text">{standing.points}</span>
           <span className="text-text-mute text-xs">pts</span>
-          <span className="num text-yellow-500 text-sm font-bold">{standing.wins}W</span>
+          <span className="num text-yellow-500 text-sm font-bold" title={`${standing.wins} vitórias`}>{standing.wins} vit.</span>
         </div>
       </div>
     </div>

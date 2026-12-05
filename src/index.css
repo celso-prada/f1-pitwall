@@ -17,7 +17,9 @@
   /* Text */
   --color-text:     #eaeaea;
   --color-text-dim: #a8a8a8;
-  --color-text-mute: #6e6e6e;
+  /* #6e6e6e dava ~3,9:1 sobre o fundo (abaixo do mínimo AA de 4,5:1 para
+     texto pequeno). #8c8c8c ≈ 5,9:1, sem perder a hierarquia visual. */
+  --color-text-mute: #8c8c8c;
 
   /* Brand */
   --color-f1:       #e10600;
@@ -32,7 +34,11 @@
 }
 
 /* ─── Reset ─────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* NÃO reintroduzir aqui `* { margin: 0; padding: 0 }`: fora de @layer, esse
+   reset vencia TODAS as utilidades do Tailwind 4 (que vivem em camadas) e
+   zerava px-4, mx-auto, space-y-*… no app inteiro — conteúdo colado nas
+   bordas e botões cortados. O preflight do Tailwind já faz o reset em
+   @layer base, sem esse efeito colateral. */
 html { scroll-behavior: smooth; }
 
 body {
@@ -54,6 +60,58 @@ body {
    em padding-bottom: 0 — daí o conteúdo ficava escondido sob o menu.) */
 .pb-mobile-nav { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { .pb-mobile-nav { padding-bottom: 0; } }
+
+/* ─── Legibilidade / tamanho do texto (botão "A" no cabeçalho) ─────
+   O app usa muitos tamanhos fixos minúsculos (text-[7px]…[11px], ~180
+   usos). Em vez de mexer em cada um, a escala é global:
+   - sempre: piso de 9px e cinzas com contraste AA;
+   - html[data-texto="grande"|"enorme"]: aumenta as escalas do Tailwind
+     (--text-xs/sm/base/lg) e os tamanhos fixos pequenos.
+   Fica FORA de @layer de propósito: CSS sem camada vence as utilidades do
+   Tailwind 4 (que vivem em camadas) e também alcança .section-title e
+   .stat-label, definidas mais abaixo sem camada. */
+.text-\[7px\], .text-\[8px\] { font-size: 9px; }
+.text-neutral-600 { color: #8a8a8a; }
+.text-neutral-700 { color: #767676; }
+
+html[data-texto="grande"] {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.25rem;
+}
+html[data-texto="grande"] :is(.text-\[7px\], .text-\[8px\], .text-\[9px\], .section-title, .stat-label) { font-size: 12px; }
+html[data-texto="grande"] :is(.text-\[10px\], .text-\[11px\]) { font-size: 13px; }
+
+html[data-texto="enorme"] {
+  --text-xs: 1rem;
+  --text-sm: 1.125rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.5rem;
+}
+html[data-texto="enorme"] :is(.text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\], .section-title, .stat-label) { font-size: 14px; }
+
+/* ─── Torre de cronometragem ao vivo (OfficialTower) ────────────────
+   Colunas: piloto | líder | int | última | pneu | melhor | setores | vmáx.
+   As 4 primeiras cabem num celular de 360–390px sem rolar; as larguras
+   crescem com o tamanho de texto para os números não se encavalarem. */
+.tower-grid {
+  column-gap: 0.5rem;
+  grid-template-columns: 88px 62px 54px 76px 50px 82px minmax(180px, 1fr) 54px;
+}
+html[data-texto="grande"] .tower-grid {
+  grid-template-columns: 96px 66px 62px 82px 56px 90px minmax(180px, 1fr) 60px;
+}
+html[data-texto="enorme"] .tower-grid {
+  column-gap: 0.375rem;
+  grid-template-columns: 100px 76px 70px 92px 60px 100px minmax(180px, 1fr) 66px;
+}
+@media (min-width: 640px) {
+  .tower-grid { grid-template-columns: 150px 70px 64px 86px 50px 82px minmax(180px, 1fr) 54px; }
+  html[data-texto="grande"] .tower-grid { grid-template-columns: 160px 78px 72px 96px 56px 96px minmax(180px, 1fr) 62px; }
+  html[data-texto="enorme"] .tower-grid { grid-template-columns: 170px 88px 80px 106px 60px 106px minmax(180px, 1fr) 70px; }
+}
 
 /* ─── Pulso "ao vivo" (bloco do hero quando a corrida começa) ────────
    Glow vermelho que respira suavemente em torno do card inteiro. */

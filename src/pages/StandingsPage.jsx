@@ -21,7 +21,7 @@ export function StandingsPage() {
       title="Classificação"
       subtitle={closed ? `Temporada ${season} · encerrada` : `Temporada ${season}`}
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigate('/recordes')}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-[#1a1a1a]"
@@ -34,7 +34,7 @@ export function StandingsPage() {
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors hover:bg-[#1a1a1a]"
             style={{ background: 'var(--color-surface-2)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-dim)' }}
           >
-            <Swords size={13} aria-hidden /> Head to Head
+            <Swords size={13} aria-hidden /> Comparar
           </button>
         </div>
       }

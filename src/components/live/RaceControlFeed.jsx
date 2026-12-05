@@ -78,7 +78,7 @@ export function RaceControlFeed({ messages, loading }) {
   if (!messages?.length) {
     return (
       <div className="text-center text-neutral-600 py-6 text-sm">
-        Nenhuma mensagem de race control
+        Nenhuma mensagem da direção de prova
       </div>
     )
   }

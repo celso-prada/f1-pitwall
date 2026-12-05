@@ -7,6 +7,7 @@ import { useLiveStatusRefresh } from '../../hooks/useStandings'
 import { TickerBar } from '../live/TickerBar'
 import { Radio, BarChart2, Calendar, Home, Headphones, Gauge, Activity, Maximize2, Minimize2 } from 'lucide-react'
 import { useFullscreen } from '../../hooks/useFullscreen'
+import { useTextSize } from '../../hooks/useTextSize'
 
 function CountdownUnit({ value, label }) {
   return (
@@ -56,6 +57,25 @@ function NextRaceCountdown() {
           </div>
         ))}
       </div>
+    </button>
+  )
+}
+
+// Botão "A" de tamanho do texto: normal → grande → muito grande (acessibilidade
+// 50+). Visível também no celular, onde o texto miúdo mais atrapalha.
+function TextSizeButton() {
+  const { size, label, cycle } = useTextSize()
+  const next = size === 'normal' ? 'grande' : size === 'grande' ? 'muito grande' : 'normal'
+  return (
+    <button
+      onClick={cycle}
+      aria-label={`${label}. Tocar para texto ${next}`}
+      title={`${label} — tocar para texto ${next}`}
+      className="flex items-center justify-center h-8 min-w-8 px-1.5 rounded-lg transition-colors hover:bg-[#141414] font-bold leading-none"
+      style={{ color: size === 'normal' ? 'var(--color-text-dim)' : 'var(--color-f1)', border: '1px solid var(--color-border-strong)' }}
+    >
+      <span className="text-[13px]">A</span>
+      {size !== 'normal' && <span className="text-[11px]">{size === 'grande' ? '+' : '++'}</span>}
     </button>
   )
 }
@@ -164,6 +184,7 @@ export function Header() {
             <div className="flex-1" />
             <LiveSessionBadge />
             <NextRaceCountdown />
+            <TextSizeButton />
             {/* "Modo TV" — tela cheia na segunda tela. Escondido onde a
                 Fullscreen API não existe (iPhone). */}
             {fsSupported && (
@@ -190,7 +211,7 @@ export function Header() {
             >
               <Activity size={15} strokeWidth={1.9} aria-hidden />
             </button>
-            <span className="text-[9px] text-text-mute opacity-40 tracking-widest select-none pl-2">by Celso Prada</span>
+            <span className="hidden sm:inline text-[9px] text-text-mute opacity-40 tracking-widest select-none pl-2">by Celso Prada</span>
           </div>
 
           <div className="h-px" style={{ background: 'linear-gradient(90deg, transparent, var(--color-f1) 50%, transparent)' }} />

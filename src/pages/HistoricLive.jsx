@@ -189,7 +189,7 @@ export function HistoricLive() {
               <Panel title="Estratégia de Pneus" icon={<Layers size={12} aria-hidden />} padding="p-3">
                 <StintTracker stints={stints} positions={positions} drivers={drivers} loading={loading} />
               </Panel>
-              <Panel title="Pit Stops" icon={<AlertCircle size={12} aria-hidden />} padding="p-3">
+              <Panel title="Paradas nos Boxes" icon={<AlertCircle size={12} aria-hidden />} padding="p-3">
                 <PitStopTracker pits={pits} drivers={drivers} />
               </Panel>
             </div>
@@ -199,10 +199,10 @@ export function HistoricLive() {
             <Panel title="Condições" icon={<Cloud size={12} aria-hidden />} padding="p-3">
               <WeatherWidget weather={weather} loading={weatherLoading} />
             </Panel>
-            <Panel title="Race Control" icon={<Radio size={12} aria-hidden />} padding="p-3">
+            <Panel title="Direção de Prova" icon={<Radio size={12} aria-hidden />} padding="p-3">
               <RaceControlFeed messages={raceControl} loading={rcLoading} />
             </Panel>
-            <Panel title="Team Radio" icon={<Radio size={12} aria-hidden />} padding="p-3">
+            <Panel title="Rádio das Equipes" icon={<Radio size={12} aria-hidden />} padding="p-3">
               <TeamRadio messages={teamRadio} drivers={drivers} loading={false} />
             </Panel>
             <Panel title="Notícias" icon={<Newspaper size={12} aria-hidden />} padding="p-3">

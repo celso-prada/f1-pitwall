@@ -3,12 +3,15 @@ import { Star } from 'lucide-react'
 import { tyreOf, LAP_TONE_COLOR } from '../../utils/live'
 import { MiniSectors } from './MiniSectors'
 
-// Todas as colunas ficam sempre visíveis; em telas estreitas o usuário rola na
-// horizontal (toque no celular, barra no PC). O grid usa larguras fixas + uma
-// largura mínima no container interno, e o wrapper externo faz overflow-x-auto.
-const GRID =
-  'grid items-center gap-2 ' +
-  'grid-cols-[150px_50px_60px_64px_86px_82px_minmax(180px,1fr)_54px]'
+// Ordem pensada para o celular: o essencial (posição, piloto, gap ao líder,
+// intervalo e última volta) cabe nos ~310px úteis SEM rolar. Pneu, melhor
+// volta, setores e velocidade ficam à direita, na rolagem horizontal. A coluna
+// do piloto é fixa (sticky) para não perder quem é quem ao rolar.
+// As larguras ficam em index.css (.tower-grid) porque crescem junto com o
+// tamanho de texto escolhido no botão "A".
+const GRID = 'grid items-center tower-grid'
+const STICKY = 'sticky left-0 z-10'
+const STICKY_BG = { background: 'var(--color-surface)' }
 
 function Tyre({ compound, age }) {
   if (!compound) return <span className="text-text-mute text-xs">—</span>
@@ -44,8 +47,8 @@ function Row({ d, onSelect, dropZone, isFollowed }) {
         background: dropZone && !d.knockedOut ? 'rgba(239,68,68,0.07)' : undefined,
       }}
     >
-      {/* Pos + piloto */}
-      <span className="flex items-center gap-2 min-w-0">
+      {/* Pos + piloto (fixo na rolagem horizontal) */}
+      <span className={`flex items-center gap-1.5 sm:gap-2 min-w-0 h-full ${STICKY}`} style={STICKY_BG}>
         <span className="num text-sm font-bold text-text-mute w-5 text-right shrink-0">{d.pos === 999 ? '–' : d.pos}</span>
         {isFollowed && <Star size={10} className="fill-current shrink-0" style={{ color: 'var(--color-f1)' }} aria-hidden />}
         <span className="font-display font-bold text-sm text-text truncate">{d.tla}</span>
@@ -53,21 +56,21 @@ function Row({ d, onSelect, dropZone, isFollowed }) {
         {d.pitOut && <span className="num text-[9px] px-1 rounded bg-sky-500/20 text-sky-400 font-bold shrink-0">OUT</span>}
       </span>
 
-      {/* Pneu */}
-      <span className="flex justify-center"><Tyre compound={d.tyre} age={d.tyreAge} /></span>
-
-      {/* Intervalo */}
-      <span className="num text-xs text-text-mute text-right tabular-nums">{d.gapToAhead || '—'}</span>
-
       {/* Gap ao líder */}
-      <span className="num text-xs text-right tabular-nums" style={{ color: d.gapToLeader ? 'var(--color-text)' : 'var(--color-text-mute)' }}>
-        {d.gapToLeader || '—'}
+      <span className="num text-xs text-right tabular-nums whitespace-nowrap" style={{ color: d.gapToLeader ? 'var(--color-text)' : 'var(--color-text-mute)' }}>
+        {(d.gapToLeader || '—').replace(/^LAPS? (\d+)$/i, 'Volta $1')}
       </span>
+
+      {/* Intervalo para o carro da frente */}
+      <span className="num text-xs text-text-dim text-right tabular-nums">{d.gapToAhead || '—'}</span>
 
       {/* Última volta */}
       <span className="num text-sm text-right tabular-nums font-semibold" style={{ color: lastLapColor(d.lastLap) }}>
         {d.lastLap.value || '—'}
       </span>
+
+      {/* Pneu */}
+      <span className="flex justify-center"><Tyre compound={d.tyre} age={d.tyreAge} /></span>
 
       {/* Melhor volta */}
       <span className="num text-xs text-right tabular-nums text-text-mute">{d.bestLap || '—'}</span>
@@ -102,7 +105,7 @@ export function OfficialTower({ drivers, part, partLabel, onSelect, followed }) 
   return (
     // Rolagem horizontal: toque no celular, barra no PC.
     <div className="overflow-x-auto overscroll-x-contain">
-      <div className="min-w-[780px]">
+      <div className="min-w-[720px] sm:min-w-[820px]">
         {pinned.length > 0 && (
           <div
             className="mb-1.5 rounded-md p-1"
@@ -120,11 +123,11 @@ export function OfficialTower({ drivers, part, partLabel, onSelect, followed }) 
 
         {/* Cabeçalho de colunas */}
         <div className={`${GRID} px-2 pb-1.5 mb-1 border-b border-white/5 text-[9px] uppercase tracking-widest text-text-mute font-semibold`}>
-          <span>Piloto</span>
-          <span className="text-center">Pneu</span>
-          <span className="text-right">Int</span>
+          <span className={STICKY} style={STICKY_BG}>Piloto</span>
           <span className="text-right">Líder</span>
+          <span className="text-right">Int</span>
           <span className="text-right">Última</span>
+          <span className="text-center">Pneu</span>
           <span className="text-right">Melhor</span>
           <span className="text-center">Setores</span>
           <span className="text-right">Vmáx</span>

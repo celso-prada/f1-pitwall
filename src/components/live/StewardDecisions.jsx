@@ -1,5 +1,6 @@
 import { extractPenalties } from '../../utils/live'
 import { Gavel } from 'lucide-react'
+import { raceControlPt } from '../../utils/ptbr'
 
 // Decisões dos comissários (ROADMAP 3.2). Lê o race control já normalizado e
 // destaca punições/investigações/advertências numa lista própria — durante a
@@ -53,7 +54,7 @@ export function StewardDecisions({ messages, drivers }) {
                 )}
                 {p.lap != null && <span className="num text-[9px] text-text-mute shrink-0">V{p.lap}</span>}
               </div>
-              <span className="text-text-dim">{p.message}</span>
+              <span className="text-text-dim" title={p.message}>{raceControlPt(p.message)}</span>
             </div>
           </li>
         )

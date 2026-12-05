@@ -147,13 +147,13 @@ function LiveOfficial({ data }) {
                 <ChampionshipPanel championship={data.championship} drivers={data.drivers} />
               </Panel>
             )}
-            <Panel title="Race Control" icon={<Radio size={12} aria-hidden />} padding="p-3">
+            <Panel title="Direção de Prova" icon={<Radio size={12} aria-hidden />} padding="p-3">
               <LiveRaceControl messages={data.raceControl} />
             </Panel>
             <Panel title="Comissários · Punições" icon={<Gavel size={12} aria-hidden />} padding="p-3">
               <StewardDecisions messages={data.raceControl} drivers={data.drivers} />
             </Panel>
-            <Panel title="Team Radio" icon={<Radio size={12} aria-hidden />} padding="p-3">
+            <Panel title="Rádio das Equipes" icon={<Radio size={12} aria-hidden />} padding="p-3">
               <LiveRadio captures={data.teamRadio} />
             </Panel>
             <Panel title="Notícias" icon={<Newspaper size={12} aria-hidden />} padding="p-3">

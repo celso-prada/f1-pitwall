@@ -112,7 +112,7 @@ export function ComparePage() {
 
   return (
     <PageShell
-      title="Head to Head"
+      title="Comparar Pilotos"
       subtitle="Comparação direta de pilotos na temporada atual"
       actions={<Swords size={20} style={{ color: 'var(--color-f1)' }} />}
     >

@@ -74,8 +74,8 @@ function StandingRow({ standing, index, photos }) {
 
       {/* Wins */}
       {parseInt(standing.wins) > 0 && (
-        <div className="num text-[10px] font-bold" style={{ color: 'var(--color-gold)' }}>
-          {standing.wins}W
+        <div className="num text-[10px] font-bold whitespace-nowrap shrink-0 pl-2" style={{ color: 'var(--color-gold)' }}>
+          <span title={`${standing.wins} vitórias`}>{standing.wins} vit.</span>
         </div>
       )}
 
