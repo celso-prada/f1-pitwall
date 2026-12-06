@@ -26,6 +26,10 @@ const TOPICS = [
   'WeatherData', 'TrackStatus', 'DriverList', 'RaceControlMessages', 'SessionInfo',
   'SessionData', 'LapCount', 'TimingData', 'TeamRadio', 'PitLaneTimeCollection',
   'TyreStintSeries', 'SessionStatus', 'CarData.z', 'Position.z',
+  // Posição volta a volta (gráfico "Evolução de Posições"). O normalizeLive já
+  // lia este tópico, mas ele nunca era assinado — o gráfico ficava vazio ao
+  // vivo (constatado no GP de Abu Dhabi 2026). ~4 KB a mais no snapshot.
+  'LapSeries',
 ]
 
 function inflate(b64) {

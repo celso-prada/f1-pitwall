@@ -81,7 +81,20 @@ const WHOLE = [
   [/^LAPPED CARS MAY NOW OVERTAKE$/, 'Retardatários já podem ultrapassar'],
   [/^LAPPED CARS WILL NOT BE ALLOWED TO OVERTAKE$/, 'Retardatários não poderão ultrapassar'],
   [/^FIRST CAR TO TAKE THE FLAG - (CAR \d+ \(\w+\))$/, 'Primeiro a receber a bandeira — $1'],
-  [/^RISK OF RAIN FOR (?:F1 )?([A-Z ]+?) IS (\d+%)$/, (_, s, p) => `Risco de chuva para ${({ RACE: 'a corrida', QUALIFYING: 'a classificação', SPRINT: 'a sprint', 'SPRINT QUALIFYING': 'a classificação sprint' })[s] ?? s.toLowerCase()}: ${p}`],
+  // Vocabulário visto ao vivo no GP de Abu Dhabi 2026 (regras 2026: o "modo
+  // ultrapassagem" substitui o DRS nas mensagens da direção de prova).
+  [/^RACE START$/, 'Largada'],
+  [/^OVERTAKE ENABLED$/, 'Modo ultrapassagem liberado'],
+  [/^OVERTAKE DISABLED$/, 'Modo ultrapassagem desativado'],
+  [/^VSC DEPLOYED$/, 'Safety car virtual acionado'],
+  [/^VSC ENDING$/, 'Safety car virtual terminando'],
+  [/^PIT LANE CLEAR$/, 'Pit lane liberado'],
+  [/^MARSHALS ON TRACK AT PIT LANE$/, 'Fiscais no pit lane'],
+  [/^MARSHALS ON TRACK AT TURN (\d+)$/, 'Fiscais na pista na curva $1'],
+  [/^MARSHALS ON TRACK$/, 'Fiscais na pista'],
+  [/^BLACK AND WHITE FLAG FOR (CAR \d+ \(\w+\)) - TRACK LIMITS$/, 'Bandeira preta e branca (advertência) para $1 — limites de pista'],
+  [/^WAVED BLUE FLAG FOR (CAR \d+ \(\w+\))(?: TIMED AT \S+)?$/, 'Bandeira azul para $1'],
+  [/^RISK OF RAIN FOR (?:THE )?(?:F1 )?([A-Z ]+?) IS (\d+%)$/, (_, s, p) => `Risco de chuva para ${({ RACE: 'a corrida', QUALIFYING: 'a classificação', SPRINT: 'a sprint', 'SPRINT QUALIFYING': 'a classificação sprint' })[s] ?? s.toLowerCase()}: ${p}`],
   [/^(DOUBLE YELLOW|YELLOW|CLEAR) IN TRACK SECTOR (\d+)$/, (_, f, s) => `${f === 'CLEAR' ? 'Pista livre' : f === 'YELLOW' ? 'Amarela' : 'Amarela dupla'} no setor ${s}`],
   [/^BLUE FLAG FOR (CAR \d+ \(\w+\))(?: TIMED AT \S+)?$/, 'Bandeira azul para $1'],
   [/^TRACK SURFACE SLIPPERY IN TURN (\d+)$/, 'Pista escorregadia na curva $1'],
@@ -103,6 +116,8 @@ const TERMS = [
   [/\bTIME (\d+:\d{2}\.\d{3}) DELETED\b/g, 'tempo $1 anulado'],
   [/\bLAP TIME DELETED\b/g, 'tempo de volta anulado'],
   [/\bTRACK LIMITS\b/g, 'limites de pista'],
+  [/\bFAILING TO FOLLOW RACE DIRECTORS? INSTRUCTIONS\b/g, 'descumprir instruções do diretor de prova'],
+  [/\bPRACTICE START INFRINGEMENT\b/g, 'infração na largada de treino'],
   [/\bLEAVING THE TRACK AND GAINING AN ADVANTAGE\b/g, 'sair da pista e ganhar vantagem'],
   [/\bCAUSING A COLLISION\b/g, 'causar colisão'],
   [/\bFORCING ANOTHER DRIVER OFF THE TRACK\b/g, 'forçar outro piloto para fora da pista'],
@@ -135,5 +150,5 @@ export function raceControlPt(message) {
   // Ainda sobrou muito inglês? Então mostra o original (meia tradução confunde).
   const leftover = (t.match(/\b[A-Z]{4,}\b/g) ?? []).filter(w => !/^[A-Z]{3}$/.test(w))
   if (leftover.length > 2) return msg
-  return sentence(t.replace(/ - /g, ' — '))
+  return sentence(t.replace(/ [-–] /g, ' — '))
 }

@@ -40,6 +40,22 @@ describe('raceControlPt — mensagens reais do GP de Abu Dhabi 2026', () => {
     expect(raceControlPt('CAR 44 (HAM) 5 SECOND TIME PENALTY - CAUSING A COLLISION'))
       .toBe('Carro 44 (HAM) punição de 5 segundos — causar colisão')
   })
+  it('vocabulário real da corrida de Abu Dhabi 2026 (regras 2026)', () => {
+    expect(raceControlPt('RACE START')).toBe('Largada')
+    expect(raceControlPt('OVERTAKE ENABLED')).toBe('Modo ultrapassagem liberado')
+    expect(raceControlPt('OVERTAKE DISABLED')).toBe('Modo ultrapassagem desativado')
+    expect(raceControlPt('VSC DEPLOYED')).toBe('Safety car virtual acionado')
+    expect(raceControlPt('VSC ENDING')).toBe('Safety car virtual terminando')
+    expect(raceControlPt('PIT LANE CLEAR')).toBe('Pit lane liberado')
+    expect(raceControlPt('MARSHALS ON TRACK AT PIT LANE')).toBe('Fiscais no pit lane')
+    expect(raceControlPt('WAVED BLUE FLAG FOR CAR 11 (PER) TIMED AT 17:38:33')).toBe('Bandeira azul para carro 11 (PER)')
+    expect(raceControlPt('BLACK AND WHITE FLAG FOR CAR 18 (STR) - TRACK LIMITS'))
+      .toBe('Bandeira preta e branca (advertência) para carro 18 (STR) — limites de pista')
+    expect(raceControlPt('RISK OF RAIN FOR THE F1 RACE IS 0%')).toBe('Risco de chuva para a corrida: 0%')
+    expect(raceControlPt('CLEAR IN TRACK SECTOR 14 ')).toBe('Pista livre no setor 14')
+    expect(raceControlPt('FIA STEWARDS: INCIDENT INVOLVING CAR 77 (CAM) WILL BE INVESTIGATED AFTER THE RACE - FAILING TO FOLLOW RACE DIRECTORS INSTRUCTIONS – PRACTICE START INFRINGEMENT (16:51:01)'))
+      .toBe('Comissários: incidente envolvendo carro 77 (CAM) será investigado após a corrida — descumprir instruções do diretor de prova — infração na largada de treino (16:51:01)')
+  })
   it('muito inglês sobrando → devolve o original', () => {
     const m = 'MEDICAL CAR DEPLOYED FOLLOWING SPECTATOR ASSISTANCE REQUIREMENT'
     expect(raceControlPt(m)).toBe(m)
