@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  canonicalRadioPath, radioPathFromUrl, isNoise, parseTranslation, transcribeRadio, RADIO_HOST,
+  canonicalRadioPath, radioPathFromUrl, isNoise, parseTranslation, transcribeRadio, RADIO_HOST, cleanSegments,
 } from './_legenda.mjs'
 
 const P = '2026/2026-12-06_Abu_Dhabi_Grand_Prix/2026-12-06_Race/TeamRadio/VER_3_20261206_183212.mp3'
@@ -52,6 +52,8 @@ describe('parseTranslation', () => {
     expect(parseTranslation('Valeu, pessoal')).toBe('Valeu, pessoal')
     expect(parseTranslation('{"x":1}')).toBeNull()
     expect(parseTranslation(null)).toBeNull()
+    // eco dos rótulos visto com o gpt-oss-120b
+    expect(parseTranslation(JSON.stringify({ pt: 'Piloto: NOR\nRádio: Então, Lando, vamos falar.' }))).toBe('Então, Lando, vamos falar.')
   })
 })
 
@@ -67,10 +69,12 @@ describe('transcribeRadio', () => {
       return json({ choices: [{ message: { content: '{"pt":"Box nesta volta, box."}' } }] })
     }
     const out = await transcribeRadio(P, { key: 'k', fetchImpl })
-    expect(out).toEqual({ noise: false, en: 'Box this lap, box.', pt: 'Box nesta volta, box.', model: 'whisper-large-v3-turbo' })
+    expect(out).toEqual({ noise: false, uncertain: false, en: 'Box this lap, box.', pt: 'Box nesta volta, box.', model: 'whisper-large-v3' })
     expect(calls[1].opts.body.get('prompt')).toMatch(/Track limits/)
     expect(calls[1].opts.headers.authorization).toBe('Bearer k')
-    expect(JSON.parse(calls[2].opts.body).messages[1].content).toMatch(/Piloto: VER/)
+    const msgs = JSON.parse(calls[2].opts.body).messages
+    expect(msgs[0].content).toMatch(/piloto VER/)
+    expect(msgs[1].content).toBe('Box this lap, box.')
   })
   it('ruído não gasta tradução', async () => {
     let chats = 0
@@ -86,5 +90,36 @@ describe('transcribeRadio', () => {
     await expect(transcribeRadio(P, { key: 'k', fetchImpl: async () => json(null, 404) })).rejects.toMatchObject({ status: 404 })
     const limited = async url => url.startsWith(RADIO_HOST) ? json(null) : json({}, 429)
     await expect(transcribeRadio(P, { key: 'k', fetchImpl: limited })).rejects.toMatchObject({ status: 429 })
+  })
+})
+
+// Valores reais do Whisper large-v3 / turbo nos rádios de Abu Dhabi 2026.
+describe('cleanSegments', () => {
+  it('descarta eco do prompt, laço e "sem fala"', () => {
+    expect(cleanSegments([
+      { text: ' Gap, delta.', no_speech_prob: 0, avg_logprob: -0.45, compression_ratio: 0.6 },
+      { text: ' Turn 1, Saga, Lando, Ollie, Fri, Cajos, Lando, Ollie, Fri, Cajos.', no_speech_prob: 0, avg_logprob: -0.41, compression_ratio: 2.36 },
+      { text: ' .', no_speech_prob: 0.13, avg_logprob: -0.91, compression_ratio: 0.2 },
+      { text: ' Box box.', no_speech_prob: 0.9, avg_logprob: -1.2, compression_ratio: 1 },
+    ]).text).toBe('')
+  })
+  it('mantém a fala e marca a baixa confiança', () => {
+    const good = cleanSegments([
+      { text: ' Lando, we have had our second strike for track limits.', no_speech_prob: 0.02, avg_logprob: -0.29, compression_ratio: 1.2 },
+      { text: ' Not yet, mate.', no_speech_prob: 0.02, avg_logprob: -0.29, compression_ratio: 1.2 },
+    ])
+    expect(good).toEqual({ text: 'Lando, we have had our second strike for track limits. Not yet, mate.', uncertain: false })
+    expect(cleanSegments([{ text: ' Turnway to Smear, Muley, Bada, sector.', no_speech_prob: 0, avg_logprob: -0.88, compression_ratio: 1.03 }]).uncertain).toBe(true)
+  })
+})
+
+describe('transcribeRadio — tradução que desiste', () => {
+  it('só "[inaudível]" vira incerta, sem legenda, com o original', async () => {
+    const fetchImpl = async url => {
+      if (url.startsWith(RADIO_HOST)) return json(null)
+      if (url.endsWith('/audio/transcriptions')) return json({ text: 'Talk to me a little bit.', duration: 5 })
+      return json({ choices: [{ message: { content: '{"pt":"[inaudível]"}' } }] })
+    }
+    expect(await transcribeRadio(P, { key: 'k', fetchImpl })).toMatchObject({ uncertain: true, pt: '', en: 'Talk to me a little bit.' })
   })
 })

@@ -32,7 +32,17 @@ export function RadioLegenda({ url, className = '' }) {
   else if (data) {
     body = (
       <>
-        <span className="text-text">{showEn ? data.en : data.pt}</span>
+        <span className={data.uncertain ? 'text-text-mute' : 'text-text'}>
+          {showEn ? data.en : (data.pt || 'Áudio difícil de entender')}
+        </span>
+        {data.uncertain && (
+          <span
+            className="ml-2 text-[11px] text-amber-400/90 whitespace-nowrap"
+            title="O áudio estava muito ruidoso: a transcrição pode estar errada"
+          >
+            · legenda incerta
+          </span>
+        )}
         <button
           type="button"
           onClick={() => setShowEn(v => !v)}
