@@ -126,6 +126,8 @@ const TERMS = [
   [/\bPIT LANE SPEEDING\b/g, 'excesso de velocidade nos boxes'],
   [/\bSPEEDING IN THE PIT LANE\b/g, 'excesso de velocidade nos boxes'],
   [/\bFALSE START\b/g, 'largada queimada'],
+  [/\bPENALTY SERVED\b/g, 'punição cumprida'],
+  [/\bFOR CARS? (\d+)/g, 'para o carro $1'],
   [/\bAT TURN (\d+)/g, 'na curva $1'],
   [/\bTURN (\d+)/g, 'curva $1'],
   [/\bLAP (\d+)/g, 'volta $1'],

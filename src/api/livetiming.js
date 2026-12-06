@@ -25,7 +25,7 @@ const TRACK = {
   '3': { code: 'YELLOW', label: 'Bandeira Amarela', color: '#eab308' },
   '4': { code: 'SC', label: 'Safety Car', color: '#f97316' },
   '5': { code: 'RED', label: 'Bandeira Vermelha', color: '#ef4444' },
-  '6': { code: 'VSC', label: 'Virtual Safety Car', color: '#f59e0b' },
+  '6': { code: 'VSC', label: 'Safety Car Virtual', color: '#f59e0b' },
   '7': { code: 'VSC', label: 'VSC Encerrando', color: '#f59e0b' },
 }
 export function trackStatusOf(ts) {

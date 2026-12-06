@@ -35,10 +35,19 @@ jobs:
         run: npm test
       - name: Dependências de produção sem vulnerabilidade alta
         run: npm audit --omit=dev --audit-level=high
+      # A gitleaks-action@v2 exige licença paga quando o dono do repositório é
+      # uma organização (celso-prada é). O binário do gitleaks é livre (MIT):
+      # versão fixada e conferida pelo SHA-256 publicado no release oficial.
       - name: Varredura de segredos (histórico inteiro)
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.21.2
+          GITLEAKS_SHA256: 5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact --verbose --exit-code 1
       - name: Build
         run: npm run build
       - name: Nenhuma chave de API no bundle

@@ -56,6 +56,13 @@ describe('raceControlPt — mensagens reais do GP de Abu Dhabi 2026', () => {
     expect(raceControlPt('FIA STEWARDS: INCIDENT INVOLVING CAR 77 (CAM) WILL BE INVESTIGATED AFTER THE RACE - FAILING TO FOLLOW RACE DIRECTORS INSTRUCTIONS – PRACTICE START INFRINGEMENT (16:51:01)'))
       .toBe('Comissários: incidente envolvendo carro 77 (CAM) será investigado após a corrida — descumprir instruções do diretor de prova — infração na largada de treino (16:51:01)')
   })
+  it('punições vistas na volta 40 (episódio do VSC)', () => {
+    expect(raceControlPt('FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 30 (LAW) - TRACK LIMITS'))
+      .toBe('Comissários: punição de 5 segundos para o carro 30 (LAW) — limites de pista')
+    expect(raceControlPt('FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 18 (STR) - TRACK LIMITS'))
+      .toBe('Comissários: punição cumprida — punição de 5 segundos para o carro 18 (STR) — limites de pista')
+    expect(raceControlPt('MARSHALS ON TRACK AT TURN 10')).toBe('Fiscais na pista na curva 10')
+  })
   it('muito inglês sobrando → devolve o original', () => {
     const m = 'MEDICAL CAR DEPLOYED FOLLOWING SPECTATOR ASSISTANCE REQUIREMENT'
     expect(raceControlPt(m)).toBe(m)
