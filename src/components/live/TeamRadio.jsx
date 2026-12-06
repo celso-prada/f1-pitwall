@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { getTeamColor } from '../../utils/teamColors'
 import { Radio } from 'lucide-react'
 import { Skeleton } from '../ui/Skeleton'
+import { RadioLegenda } from './RadioLegenda'
 
 function formatTime(dateStr) {
   const d = new Date(dateStr)
@@ -75,6 +76,7 @@ export function TeamRadio({ messages, drivers, loading }) {
                 >
                   Seu navegador não suporta áudio.
                 </audio>
+                <RadioLegenda url={msg.recording_url} className="mt-1" />
               </div>
             </motion.div>
           )

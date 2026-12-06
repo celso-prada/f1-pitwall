@@ -5,6 +5,10 @@ import { useRaceSessions, useSessionRadio } from '../hooks/useLiveRace'
 import { getTeamColor } from '../utils/teamColors'
 import { Skeleton } from '../components/ui/Skeleton'
 import { OpenF1LiveNotice } from '../components/ui/OpenF1LiveNotice'
+import { RadioLegenda } from '../components/live/RadioLegenda'
+import { countryPT } from '../utils/flags'
+
+const raceName = s => countryPT(s?.meeting_name ?? s?.country_name ?? '') || 'Corrida'
 
 function formatDate(dateStr) {
   return new Date(dateStr).toLocaleDateString('pt-BR', {
@@ -59,7 +63,7 @@ function RaceList({ sessions, selectedKey, onSelect, loading }) {
               {formatDate(s.date_start)}
             </span>
             <span className="text-xs font-semibold flex-1 truncate">
-              {s.meeting_name ?? s.country_name}
+              {raceName(s)}
             </span>
             {active && <ChevronRight size={12} className="flex-shrink-0" style={{ color: 'var(--color-f1)' }} />}
           </button>
@@ -119,6 +123,7 @@ function RadioMessage({ msg, driver }) {
         >
           Seu navegador não suporta áudio.
         </audio>
+        <RadioLegenda url={msg.recording_url} className="mt-1.5" />
       </div>
     </motion.div>
   )
@@ -198,10 +203,29 @@ export function RadioPage() {
         <p className="text-xs text-neutral-500 ml-8">Temporada {seasonLabel} — selecione uma corrida para ouvir os rádios</p>
       </div>
 
+      {/* Celular: seletor nativo no topo (a coluna lateral espremia o player até sumir). */}
+      {sessions?.length > 0 && (
+        <label className="md:hidden block mb-3">
+          <span className="sr-only">Corrida</span>
+          <select
+            value={selectedKey ?? ''}
+            onChange={e => setSelectedKey(Number(e.target.value))}
+            className="w-full rounded-lg px-3 py-2.5 text-sm text-text"
+            style={{ background: '#0d0d0d', border: '1px solid var(--color-border)' }}
+          >
+            {sessions.map(s => (
+              <option key={s.session_key} value={s.session_key}>
+                {raceName(s)} — {formatDate(s.date_start)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <div className="flex gap-4 items-start">
         {/* Race list — left column */}
         <aside
-          className="w-52 flex-shrink-0 rounded-xl p-3 sticky top-20"
+          className="hidden md:block w-52 flex-shrink-0 rounded-xl p-3 sticky top-20"
           style={{ background: '#0d0d0d', border: '1px solid var(--color-border)' }}
         >
           <p className="text-[9px] text-neutral-600 uppercase tracking-widest font-semibold mb-2 px-1">
@@ -233,7 +257,7 @@ export function RadioPage() {
               <div className="flex items-center gap-2 mb-4">
                 <Radio size={14} style={{ color: 'var(--color-f1)' }} />
                 <h2 className="text-sm font-bold text-text">
-                  {selectedSession?.meeting_name ?? selectedSession?.country_name ?? 'Corrida'}
+                  {raceName(selectedSession)}
                 </h2>
                 {selectedSession?.date_start && (
                   <span className="text-[10px] text-neutral-600 ml-auto">

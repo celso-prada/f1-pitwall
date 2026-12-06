@@ -2,7 +2,8 @@
   "functions": {
     "api/live.js": { "maxDuration": 15 },
     "api/jolpica.js": { "maxDuration": 15 },
-    "api/f1.js": { "maxDuration": 15 }
+    "api/f1.js": { "maxDuration": 15 },
+    "api/legenda.js": { "maxDuration": 45 }
   },
   "crons": [
     { "path": "/api/refresh", "schedule": "0 18 * * 0" }

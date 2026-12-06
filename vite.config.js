@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import process from 'node:process'
 
 // Em produção o /api/live é uma função serverless do Vercel. Em dev (`npm run
 // dev`) o Vite não roda funções serverless, então este plugin serve o MESMO
@@ -46,6 +47,18 @@ function serverlessApiDevPlugin() {
             res.statusCode = 502
             sendJson({ overall: 'down', error: String(err?.message || err), ts: Date.now() })
           }
+          return
+        }
+        if (path === '/api/legenda') {
+          // Mesmo handler da Vercel, com um adaptador mínimo de req/res. A chave
+          // (GROQ_API_KEY) vem do .env.local, que não vai para o git (*.local).
+          const env = loadEnv('development', process.cwd(), 'GROQ_')
+          for (const [k, v] of Object.entries(env)) process.env[k] ??= v
+          const { default: handler } = await server.ssrLoadModule('/api/legenda.js')
+          const query = Object.fromEntries(new URL(req.url, 'http://dev').searchParams)
+          res.status = (code) => { res.statusCode = code; return res }
+          res.json = (payload) => { res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(payload)) }
+          await handler({ method: req.method, query }, res)
           return
         }
         return next()
