@@ -18,10 +18,24 @@ import { fileURLToPath } from 'node:url'
 const BASE = 'https://api.jolpi.ca/ergast/f1'
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data')
 
+// A Jolpica limita rajadas (429). Consultas em série, espaçadas, com nova
+// tentativa respeitando Retry-After — sem isso o snapshot saía sem corridas.
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+let lastCall = 0
 async function get(path, ms = 10000) {
-  const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(ms) })
-  if (!res.ok) throw new Error(`${path} → ${res.status}`)
-  return res.json()
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastCall + 350 - Date.now()
+    if (wait > 0) await sleep(wait)
+    lastCall = Date.now()
+    const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(ms) })
+    if (res.status === 429 && attempt < 4) {
+      const ra = Number(res.headers.get('retry-after'))
+      await sleep(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 2000 * 2 ** attempt)
+      continue
+    }
+    if (!res.ok) throw new Error(`${path} → ${res.status}`)
+    return res.json()
+  }
 }
 
 // Map a results Race down to what the UI consumes (keeps payload small).
@@ -53,12 +67,12 @@ async function buildSeason(which) {
   try {
     const ds = await get(`/${season}/driverStandings.json`)
     snap.driverStandings = ds.MRData.StandingsTable.StandingsLists[0]?.DriverStandings ?? []
-  } catch (err) { console.warn(`[snapshot] driverStandings: ${err.message}`) }
+  } catch (err) { snap.failed = (snap.failed ?? 0) + 1; console.warn(`[snapshot] driverStandings: ${err.message}`) }
 
   try {
     const cs = await get(`/${season}/constructorStandings.json`)
     snap.constructorStandings = cs.MRData.StandingsTable.StandingsLists[0]?.ConstructorStandings ?? []
-  } catch (err) { console.warn(`[snapshot] constructorStandings: ${err.message}`) }
+  } catch (err) { snap.failed = (snap.failed ?? 0) + 1; console.warn(`[snapshot] constructorStandings: ${err.message}`) }
 
   // Completed rounds = those whose race date is on/before today. Fetch their
   // results + qualifying so RacePage and the home podium work fully offline.
@@ -71,7 +85,7 @@ async function buildSeason(which) {
       const rr = await get(`/${season}/${r.round}/results.json`)
       const race = rr.MRData.RaceTable.Races[0]
       if (race?.Results?.length) snap.races[r.round] = trimRace(race)
-    } catch (err) { console.warn(`[snapshot] results r${r.round}: ${err.message}`) }
+    } catch (err) { snap.failed = (snap.failed ?? 0) + 1; console.warn(`[snapshot] results r${r.round}: ${err.message}`) }
     try {
       const q = await get(`/${season}/${r.round}/qualifying.json`)
       const qr = q.MRData.RaceTable.Races[0]
@@ -81,9 +95,16 @@ async function buildSeason(which) {
           Circuit: qr.Circuit, QualifyingResults: qr.QualifyingResults,
         }
       }
-    } catch (err) { console.warn(`[snapshot] qualifying r${r.round}: ${err.message}`) }
+    } catch (err) { snap.failed = (snap.failed ?? 0) + 1; console.warn(`[snapshot] qualifying r${r.round}: ${err.message}`) }
   }
   snap.lastRound = Object.keys(snap.races).map(Number).reduce((a, b) => Math.max(a, b), 0) || null
+  // Incompleto (falha de rede/429 no meio)? Não grava: um snapshot sem as
+  // corridas já disputadas é pior que o anterior. Rodada recém-disputada que a
+  // Jolpica ainda não publicou não conta como falha (results vazio, sem erro).
+  if (snap.failed) {
+    console.warn(`[snapshot] ${snap.failed} consulta(s) falharam para ${season}; mantendo o snapshot existente.`)
+    return null
+  }
   return snap
 }
 
