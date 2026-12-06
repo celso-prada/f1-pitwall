@@ -12,6 +12,7 @@ import {
   useSeasonSessions, useSessionDriversList, useDriversLaps, useLapTelemetry,
 } from '../hooks/useTelemetry'
 import { sessionNamePt } from '../utils/ptbr'
+import { OpenF1LiveNotice } from '../components/ui/OpenF1LiveNotice'
 
 const MAX_DRIVERS = 5 // pace chart; telemetry overlay uses the first 2
 
@@ -157,6 +158,7 @@ export function TelemetriaPage() {
   if (sessionsLoading) {
     return (
       <div className="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-6 space-y-4">
+        <OpenF1LiveNotice />
         <Skeleton height={40} width={320} />
         <Skeleton height={300} rounded={12} />
       </div>
@@ -165,7 +167,8 @@ export function TelemetriaPage() {
 
   if (!sessions?.length) {
     return (
-      <div className="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-20 text-center text-neutral-600">
+      <div className="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-20 text-center text-neutral-600 space-y-4">
+        <OpenF1LiveNotice />
         <Gauge size={32} className="mx-auto mb-3 text-neutral-700" />
         <p className="text-sm">Nenhuma sessão com telemetria disponível</p>
       </div>
@@ -174,6 +177,7 @@ export function TelemetriaPage() {
 
   return (
     <div className="w-full max-w-[1800px] mx-auto px-4 lg:px-6 py-6 space-y-4">
+      <OpenF1LiveNotice />
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

@@ -16,9 +16,13 @@ export default async function handler(req, res) {
   try {
     const payload = await buildLiveResponse()
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
-    // 3s de cache na borda + stale enquanto revalida: a torre atualiza ~a cada
-    // poll do cliente sem martelar o feed da F1 quando há muitos espectadores.
-    res.setHeader('Cache-Control', 'public, s-maxage=3, stale-while-revalidate=10')
+    // Cache de borda CURTO: vários espectadores compartilham uma captura por
+    // segundo (protege o feed da F1), mas ninguém recebe dado velho. Medido no
+    // GP de Abu Dhabi 2026: com s-maxage=3 + stale-while-revalidate=10 a borda
+    // servia quase sempre a cópia anterior (STALE, 4–5 s de idade) e o app
+    // ficava ~8 s atrás da pista — empatando com a TV a cabo. Com 1 s + 1 s,
+    // a idade cai para ≤ 2 s.
+    res.setHeader('Cache-Control', 'public, s-maxage=1, stale-while-revalidate=1')
     res.status(200).json(payload)
   } catch {
     res.setHeader('Cache-Control', 'no-store')
