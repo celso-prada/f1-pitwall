@@ -173,8 +173,8 @@ describe('classifyPenalty', () => {
     expect(hit.type).toBe('Em investigação')
     expect(hit.tone).toBe('amber')
   })
-  it('tempo deletado por track limits', () => {
-    expect(classifyPenalty('CAR 16 (LEC) LAP TIME DELETED - TRACK LIMITS').type).toBe('Tempo deletado')
+  it('tempo anulado por track limits', () => {
+    expect(classifyPenalty('CAR 16 (LEC) LAP TIME DELETED - TRACK LIMITS').type).toBe('Tempo anulado')
   })
   it('sem ação', () => {
     expect(classifyPenalty('CAR 4 (NOR) NO FURTHER ACTION').type).toBe('Sem ação')
@@ -203,6 +203,15 @@ describe('extractPenalties', () => {
     const out = extractPenalties([{ date: '2024-01-01T00:00:05Z', message: 'CAR 11 (PER) TIME PENALTY' }])
     expect(out[0].car).toBe('11')
     expect(out[0].when).toBe('2024-01-01T00:00:05Z')
+  })
+  it('mensagens reais de Abu Dhabi 2026 — TRACK LIMITS não decide o tipo', () => {
+    const type = m => extractPenalties([{ utc: '2026-12-06T14:00:00Z', message: m }])[0]?.type
+    expect(type('FIA STEWARDS: INCIDENT INVOLVING CAR 23 (ALB) UNDER INVESTIGATION - TRACK LIMITS')).toBe('Em investigação')
+    expect(type('INCIDENT INVOLVING CAR 30 (LAW) NOTED - TRACK LIMITS')).toBe('Em investigação')
+    expect(type('BLACK AND WHITE FLAG FOR CAR 30 (LAW) - TRACK LIMITS')).toBe('Advertência')
+    expect(type('CAR 63 (RUS) TIME 1:28.742 DELETED - TRACK LIMITS AT TURN 1 LAP 42 18:06:16')).toBe('Tempo anulado')
+    expect(type('FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 30 (LAW) - TRACK LIMITS')).toBe('Punição de tempo')
+    expect(type('FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 18 (STR) - TRACK LIMITS')).toBe('Punição cumprida')
   })
   it('vazio sem mensagens', () => {
     expect(extractPenalties([])).toEqual([])

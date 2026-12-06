@@ -113,16 +113,21 @@ export function currentLap(laps) {
 // `type` em PT-BR e, quando dá, o número do carro envolvido (mensagens vêm como
 // "CAR 44 (HAM) ..."). Aceita tanto o shape normalizado do feed oficial
 // ({ utc, message }) quanto o do OpenF1 ({ date, message }).
+// Ordem importa: do mais específico ao mais genérico. "TRACK LIMITS" aparece em
+// investigação, advertência, punição E tempo anulado — por isso não serve como
+// critério (antes, "INCIDENT … UNDER INVESTIGATION - TRACK LIMITS" virava
+// "tempo deletado"; visto ao vivo em Abu Dhabi 2026).
 const PENALTY_RULES = [
+  { type: 'Punição cumprida', tone: 'green',  re: /PENALTY SERVED/ },
+  { type: 'Sem ação',         tone: 'green',  re: /NO FURTHER (ACTION|INVESTIGATION)|NO ACTION|REINSTATED|REVIEWED.*NO/ },
   { type: 'Punição de tempo', tone: 'red',    re: /TIME PENALTY|\d+\s*SECOND(S)?\s+PENALTY/ },
   { type: 'Drive-through',    tone: 'red',    re: /DRIVE[-\s]?THROUGH/ },
   { type: 'Stop & go',        tone: 'red',    re: /STOP\s*(AND|\/|&)?\s*GO/ },
   { type: 'Punição de grid',  tone: 'red',    re: /GRID (PENALTY|DROP|POSITION)/ },
-  { type: 'Tempo deletado',   tone: 'amber',  re: /LAP TIME DELETED|DELETED|TRACK LIMITS/ },
   { type: 'Em investigação',  tone: 'amber',  re: /UNDER INVESTIGATION|WILL BE INVESTIGATED|NOTED|UNSAFE RELEASE/ },
   { type: 'Reprimenda',       tone: 'amber',  re: /REPRIMAND/ },
   { type: 'Advertência',      tone: 'amber',  re: /BLACK AND WHITE|WARNING/ },
-  { type: 'Sem ação',         tone: 'green',  re: /NO FURTHER (ACTION|INVESTIGATION)|NO ACTION|REINSTATED|REVIEWED.*NO/ },
+  { type: 'Tempo anulado',    tone: 'amber',  re: /DELETED/ },
   { type: 'Punição',          tone: 'red',    re: /PENALTY/ }, // genérico, por último
 ]
 

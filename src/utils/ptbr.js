@@ -115,6 +115,8 @@ const TERMS = [
   [/\bGRID PENALTY\b/g, 'punição no grid'],
   [/\bTIME (\d+:\d{2}\.\d{3}) DELETED\b/g, 'tempo $1 anulado'],
   [/\bLAP TIME DELETED\b/g, 'tempo de volta anulado'],
+  [/\bLAP DELETED\b/g, 'volta anulada'],
+  [/\(PIT\)/g, '(boxes)'],
   [/\bTRACK LIMITS\b/g, 'limites de pista'],
   [/\bFAILING TO FOLLOW RACE DIRECTORS? INSTRUCTIONS\b/g, 'descumprir instruções do diretor de prova'],
   [/\bPRACTICE START INFRINGEMENT\b/g, 'infração na largada de treino'],

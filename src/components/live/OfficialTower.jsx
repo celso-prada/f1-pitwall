@@ -62,7 +62,7 @@ function Row({ d, onSelect, dropZone, isFollowed }) {
       </span>
 
       {/* Intervalo para o carro da frente */}
-      <span className="num text-xs text-text-dim text-right tabular-nums">{d.gapToAhead || '—'}</span>
+      <span className="num text-xs text-text-dim text-right tabular-nums">{/^LAPS? /i.test(d.gapToAhead ?? '') ? '—' : (d.gapToAhead || '—')}</span>
 
       {/* Última volta */}
       <span className="num text-sm text-right tabular-nums font-semibold" style={{ color: lastLapColor(d.lastLap) }}>
